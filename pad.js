@@ -1,6 +1,6 @@
 'use strict';
-// The finger layout of the Classic look: one row on top, Play and the tools at the bottom, every sound on one screen,
-// and editing inside the timeline. body.pad turns it on. The elements are the same ones as in the mouse layout, moved.
+// The "One screen" look, for fingers and for a mouse: one row on top, Play and the tools at the bottom, every sound on one screen,
+// and editing inside the timeline. body.pad turns it on. The elements are the same ones as in the Classic look, moved.
 const Pad=(()=>{
 const on=()=>document.body.classList.contains('pad'),wide=()=>innerWidth>1130,main=document.querySelector('main'),grid=$('grid');
 let openId=null,zoom=1,y=0,homes=[];
@@ -11,7 +11,7 @@ const ICONS={undo:'undo',redo:'redo',asTemplate:'template',save:'download',expor
 const NUMS={bloom:['Bloom',0,100],bpm:['BPM',60,180],swing:['Swing',0,60],vol:['Volume',0,100]};
 const dock=el('div',{id:'dock'}),knobs=el('div',{id:'nums'}),menuBtn=icon('menu','Menu',()=>document.body.classList.contains('explain')?Touch.explain(false):openMenu());menuBtn.id='menuBtn';
 const mixBtn=el('button',{id:'mix',title:'Mix two songs together',onclick:()=>openMix()},el('b',{},'Mix'));
-function sync(){const want=Touch.on()&&classic();if(want===on())return;document.body.classList.toggle('pad',want);closeWheel();openId=null;zoom=1;y=0;
+function sync(){const want=lookNow()==='new';if(want===on())return;document.body.classList.toggle('pad',want);closeWheel();openId=null;zoom=1;y=0;
  if(want){const top=document.querySelector('.bar.transport');
   $('panel').after(dock);for(const id of['play'])move($(id),dock);move($('mLoop').parentNode,dock);move($('rec'),dock);dock.append(el('span',{cls:'rule'}));move($('gridbar'),dock);dock.append(mixBtn);
   knobs.replaceChildren(...Object.keys(NUMS).map(makeNumber));top.append(knobs,menuBtn);move($('key'),knobs);
@@ -73,7 +73,9 @@ const strips=['left','right'].map(side=>{const go=d=>slide(y+d*3*(rowH+2)),s=el(
  s.onpointerdown=e=>{g={y:e.clientY,far:false};D.start(e.clientY)};
  s.onpointermove=e=>{if(!g)return;if(!g.far&&Math.abs(e.clientY-g.y)>6){g.far=true;s.setPointerCapture(e.pointerId)}if(g.far)D.move(e.clientY)};
  s.onpointerup=s.onpointercancel=()=>{if(g?.far){D.end();s.addEventListener('click',e=>e.stopPropagation(),{capture:true,once:true});setTimeout(()=>s.dispatchEvent(new Event('click')))}g=null};return s});
-grid.addEventListener('wheel',e=>{if(on()){calm();to(y+e.deltaY)}},{passive:true});
+grid.addEventListener('wheel',e=>{if(!on())return;if(e.ctrlKey){e.preventDefault();return setZoom(zoom*Math.exp(-e.deltaY/100),{x:e.clientX,y:e.clientY})}calm();to(y+e.deltaY*(e.deltaMode?30:1))},{passive:false});
+// A pinch on a trackpad zooms the squares too. Safari and the Mac app send it as a gesture, other browsers as a wheel with Ctrl.
+let g0=1;if(!Touch.device)for(const t of['gesturestart','gesturechange','gestureend'])grid.addEventListener(t,e=>{if(!on())return;e.preventDefault();if(t==='gesturestart')g0=zoom;else if(t==='gesturechange')setZoom(g0*e.scale,{x:e.clientX,y:e.clientY});else{if(Math.abs(zoom-1)<.12)setZoom(1);drawGridbar()}});
 // touch.js hands over a finger that turned out to be swiping up or down.
 function swipe(e){const D=dragger(),id=e.pointerId;D.start(e.clientY);const mv=q=>{if(q.pointerId===id&&!pinch)D.move(q.clientY)},up=q=>{if(q.pointerId!==id)return;if(!pinch&&q.type==='pointerup')D.end();removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
 // ---------- zooming the squares with two fingers ----------
@@ -85,7 +87,8 @@ function finger(e){if(!on()||e.pointerType==='mouse'||document.body.classList.co
  if(fingers.size===2){calm();Touch.drop();drag=null;const s=spread();pinch={d:s.d,z:zoom,y:s.y,x:s.x}}if(fingers.size<2)return false;e.preventDefault();e.stopImmediatePropagation();return true}
 addEventListener('pointermove',e=>{const f=fingers.get(e.pointerId);if(!f)return;f.x=e.clientX;f.y=e.clientY;if(!pinch||fingers.size<2)return;e.stopImmediatePropagation();const s=spread();setZoom(pinch.z*s.d/pinch.d,s);to(y+pinch.y-s.y);pinch.y=s.y},true);
 const lift=e=>{if(!fingers.delete(e.pointerId))return;if(pinch&&fingers.size<2){pinch=null;if(Math.abs(zoom-1)<.12)setZoom(1);drawGridbar()}};addEventListener('pointerup',lift,true);addEventListener('pointercancel',lift,true);
-const barsAt=z=>{const room=main.clientWidth-12-52-(wide()?322:200)-54,fit=[2,1,.5,.25].filter(b=>b<=patLen(pat())&&Math.round(b*16/gridDiv())*(b===2?19:40)<=room),base=fit.find(b=>b<=1)||.25,i=fit.indexOf(base)+(z<.75?-1:z>=3?2:z>=1.5?1:0);return fit[clamp(i,0,fit.length-1)]??base};
+// A finger starts with one bar, a mouse can hit smaller squares and starts with two.
+const barsAt=z=>{const room=main.clientWidth-12-52-(wide()?322:200)-54,fit=[2,1,.5,.25].filter(b=>b<=patLen(pat())&&Math.round(b*16/gridDiv())*(b===2?19:40)<=room),base=fit.find(b=>b<=(Touch.device?1:2))||.25,i=fit.indexOf(base)+(z<.75?-1:z>=3?2:z>=1.5?1:0);return fit[clamp(i,0,fit.length-1)]??base};
 function setZoom(z,at){z=clamp(z,.5,4);if(z===zoom)return;const old=zoom,pb=barsAt(old),nb=barsAt(z),box=grid.querySelector('.track .steps')?.getBoundingClientRect();
  if(nb!==pb){const x=at&&box?clamp((at.x-box.left)/box.width,0,.999):0,beat=(page+x)*pb;zoom=z;page=Math.floor(beat/nb);follow=false;drawGrid();drawPanel()}
  else{const k=at?(y+at.y-grid.getBoundingClientRect().top)/(rowH+2):0;zoom=z;fit();if(at)to(k*(rowH+2)-(at.y-grid.getBoundingClientRect().top))}
@@ -93,7 +96,7 @@ function setZoom(z,at){z=clamp(z,.5,4);if(z===zoom)return;const old=zoom,pb=bars
 const extra=()=>on()&&zoom!==1?[el('button',{id:'zoomFit',title:'Show every sound again',onclick:()=>{setZoom(1);follow=true;page=0;drawGrid();drawPanel()}},el('b',{textContent:Math.round(zoom*100)+'%'}),' Show all')]:[];
 // ---------- fitting ----------
 function fit(){const rows=grid.querySelectorAll('.row.track').length;rowH=clamp(Math.floor((grid.clientHeight-(grid.querySelector('.top')?.offsetHeight||20)-4)/Math.max(1,rows))-2,27,58);rowH=clamp(Math.round(rowH*zoom),20,110);grid.style.setProperty('--rowh',rowH+'px');
- if(Keys.shown()&&grid.clientHeight<120){Keys.show(false);toast('This screen is too short for the keyboard picture. Turn the iPad upright to use it')}
+ if(Keys.shown()&&grid.clientHeight<120){Keys.show(false);toast('There is no room for the keyboard picture. '+(Touch.device?'Turn the iPad upright':'Make the window taller')+' to use it')}
  place();paintNumbers()}
 // ---------- editing a sound inside the timeline ----------
 function toggle(id){openId=openId===id?null:id;if(openId){drawPanel();showEdit()}else{drawPanel();to(y)}}

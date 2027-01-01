@@ -52,8 +52,8 @@ body.classic{--bg:#12211f;--up:#1b302c;--up2:#264039;--cell:#1b302c;--cell2:#264
 }
 @keyframes bloomopen{from{transform:scale(.7)}60%{transform:scale(1.25)}to{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){body.classic .steps i.on.now{animation:none}}
-/* Settings, in both looks */
-dialog.settings{max-width:none;width:min(560px,92vw)}.looks{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* Settings, in every look */
+dialog.settings{max-width:none;width:min(720px,92vw)}.looks{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.mini.new{border-bottom:9px solid #79d0a9}
 body .looks .lookcard,body.classic .looks .lookcard:not(.solid){display:block;white-space:normal;text-align:left;padding:10px;border:2px solid transparent;border-radius:10px;background:var(--bg);color:var(--tx)}
 body .looks .lookcard[aria-pressed=true],body.classic .looks .lookcard[aria-pressed=true]:not(.solid,.i){border-color:var(--on)}.lookcard>b{display:block;font-size:15px;font-weight:600;margin-top:9px}.lookcard>span:last-child{color:var(--dim);font-size:13px}
 .mini{display:grid;gap:3px;padding:9px;border-radius:5px}.mini>span{display:grid;grid-template-columns:34px repeat(8,1fr);gap:3px}.mini i,.mini b{height:12px;border-radius:1px}.mini i.on,.mini b{background:var(--m)}

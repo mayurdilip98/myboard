@@ -1,18 +1,22 @@
 'use strict';
-// Settings, and the two looks. "classic" is the first version of the board, "studio" has every tool.
-// Both show the same boards and play the same music. The choices here are kept with the boards, as "settings".
-const LOOKS={classic:['Classic','The original green board. Simple, with just the main controls.'],studio:['Studio','Every tool: timeline, mixer, effects, synths, voice recording and movement.']};
-const lookNow=()=>classic()?'classic':'studio';
-function useLook(k){document.body.classList.toggle('classic',k!=='studio');view='beats';tab='notes';page=0;shown=-1;
+// Settings, and the three looks. "new" has Play at the bottom and editing in the timeline (pad.js), "classic" is the first
+// version of the board, "studio" has every tool. "new" is Classic with its controls moved, so classic() is true for both.
+// All show the same boards and play the same music. The choices here are kept with the boards, as "settings".
+const LOOKS={new:['One screen','Play at the bottom, every sound in one list, and editing right in the timeline.'],classic:['Classic','The original green board. Simple, with just the main controls.'],studio:['Studio','Every tool: timeline, mixer, effects, synths, voice recording and movement.']};
+let lookKey='new';const lookNow=()=>lookKey;
+// The new look is built on the large layout, so it always has large controls.
+const setLook=k=>{lookKey=LOOKS[k]?k:'new';document.body.classList.toggle('classic',lookKey!=='studio');Touch.use(lookKey==='new'||(prefs.touch??Touch.device))};
+function useLook(k){setLook(k);view='beats';tab='notes';page=0;shown=-1;
  if(classic()&&metro)$('metro').click();Pad.sync();
  if(document.body.classList.contains('athome'))return drawHome();drag=null;picked=null;all()}
 let prefs={};const savePrefs=async p=>{Object.assign(prefs,p);try{await store.put('settings',prefs)}catch(e){console.error(e);toast('This choice could not be saved')}};
-async function loadLook(){try{prefs=await store.get('settings')||{}}catch(e){console.error(e)}document.body.classList.toggle('classic',prefs.look!=='studio');Touch.use(prefs.touch??Touch.device);Pad.sync();Keys.show(prefs.keys??!Touch.on())}
+async function loadLook(){try{prefs=await store.get('settings')||{}}catch(e){console.error(e)}setLook(prefs.design||(prefs.look==='studio'?'studio':'new'));Pad.sync();Keys.show(prefs.keys??!Touch.on())}
 const MINI=[['drum',[1,0,1,0,1,0,1,0]],['rare',[0,1,0,0,0,1,0,0]],['note',[0,0,1,0,1,0,0,1]],['chord',[1,0,0,0,1,0,0,0]]];
 function openSettings(){if(document.querySelector('dialog'))return;
- const row=el('div',{cls:'looks',role:'group','aria-label':'Look'}),draw=()=>row.replaceChildren(...Object.entries(LOOKS).map(([k,[name,text]])=>el('button',{cls:'lookcard','aria-pressed':k===lookNow(),onclick:async()=>{if(k===lookNow())return;await useLook(k);draw();row.querySelector('[aria-pressed=true]').focus();savePrefs({look:k})}},
-  el('span',{cls:'mini '+k,'aria-hidden':'true'},...MINI.map(([c,a])=>el('span',{cls:c},el('b'),...a.map(x=>el('i',{cls:x?'on':''}))))),el('b',{textContent:name}),el('span',{textContent:text}))));
- const d=el('dialog',{cls:'settings'},el('h2',{},'Settings'),el('p',{},'Choose how your board looks. Your music stays the same, and you can switch any time.'),row,el('label',{cls:'keyset'},el('input',{type:'checkbox',checked:Keys.shown(),onchange:e=>{Keys.show(e.target.checked);savePrefs({keys:e.target.checked})}}),'Show the laptop keyboard at the bottom'),el('label',{cls:'keyset'},el('input',{type:'checkbox',checked:Touch.on(),onchange:async e=>{const v=e.target.checked;Touch.use(v);savePrefs({touch:v});await useLook(lookNow());draw()}}),'Large controls for touch'),Touch.on()&&classic()&&open?el('button',{textContent:'Start over with the original song',onclick:()=>{d.close();setTimeout(()=>$('startOver').click(),120)}}):'',el('div',{},el('button',{cls:'solid',textContent:'Done',onclick:()=>d.close()})));
+ const big=el('label',{cls:'keyset'},el('input',{type:'checkbox',checked:prefs.touch??Touch.device,onchange:async e=>{await savePrefs({touch:e.target.checked});await useLook(lookNow());draw()}}),'Large controls for touch');
+ const row=el('div',{cls:'looks',role:'group','aria-label':'Look'}),draw=()=>{big.style.display=lookNow()==='new'?'none':'';row.replaceChildren(...Object.entries(LOOKS).map(([k,[name,text]])=>el('button',{cls:'lookcard','aria-pressed':k===lookNow(),onclick:async()=>{if(k===lookNow())return;await useLook(k);draw();row.querySelector('[aria-pressed=true]').focus();savePrefs({design:k,look:k==='studio'?k:'classic'})}},
+  el('span',{cls:'mini '+(k==='new'?'classic new':k),'aria-hidden':'true'},...MINI.map(([c,a])=>el('span',{cls:c},el('b'),...a.map(x=>el('i',{cls:x?'on':''}))))),el('b',{textContent:name}),el('span',{textContent:text}))))};
+ const d=el('dialog',{cls:'settings'},el('h2',{},'Settings'),el('p',{},'Choose how your board looks. Your music stays the same, and you can switch any time.'),row,el('label',{cls:'keyset'},el('input',{type:'checkbox',checked:Keys.shown(),onchange:e=>{Keys.show(e.target.checked);savePrefs({keys:e.target.checked})}}),'Show the laptop keyboard at the bottom'),big,Touch.on()&&classic()&&open?el('button',{textContent:'Start over with the original song',onclick:()=>{d.close();setTimeout(()=>$('startOver').click(),120)}}):'',el('div',{},el('button',{cls:'solid',textContent:'Done',onclick:()=>d.close()})));
  d.onclose=()=>d.remove();d.onclick=e=>{if(e.target===d)d.close()};draw();document.body.append(d);d.showModal()}
 $('settings').onclick=openSettings;$('explain').onclick=()=>Touch.explain();
 // ---------- the sound panel in the Classic look ----------
