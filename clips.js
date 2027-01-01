@@ -45,8 +45,8 @@ async function addCustom(name,data,clip){
  const d=BUF[c.id][0].b.duration;custom.push(c);customChanged=true;st.mix[c.id]={clip:{a:0,b:d,rev:false,norm:false,fit:0,cuts:[],...clip},mono:true};cur=c.id;tab='notes';all();return c;
 }
 let customChanged=false;
-$('addSound').onclick=()=>native?native.postMessage({type:'open',kind:'sound'}):$('soundF').click();
-$('soundF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>12e6)return toast('Please choose a sound under 12 MB');const c=await addCustom(f.name.replace(/\.[^.]+$/,''),await fileURL(f));if(!c)return;toast('Added '+c.name);if(BUF[c.id][0].b.duration>1.5)editClip(c.id);else jam(trackOf(c.id))};
+const pickOwn=()=>native?native.postMessage({type:'open',kind:'sound'}):$('soundF').click();
+$('soundF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>12e6)return toast('Please choose a sound under 12 MB');const c=await addCustom(f.name.replace(/\.[^.]+$/,''),await fileURL(f));if(!c)return;document.querySelector('dialog.library')?.close();toast('Added '+c.name);if(BUF[c.id][0].b.duration>1.5)editClip(c.id);else jam(trackOf(c.id))};
 // ---------- recording your voice ----------
 let mic=null;
 async function openMic(){

@@ -29,7 +29,7 @@ const HELP={
  length:['Length','How long each note is held.'],
  tools:['Surprise me and Clear','<b>Surprise me</b> writes a random idea for this sound only. <b>Clear</b> empties it. Undo brings the old one back.'],
  notes:['Note rows','Higher rows are higher notes. <b>Simple</b> shows only notes that always sound good. <b>Whole scale</b> shows every note in your key. <b>Every note</b> adds the ones outside it. Click a row name to hear it.'],
- add:['Your own sound','Load a WAV or MP3 and it becomes a new row. Longer ones open in the editor, where you can trim, fit and chop them.'],
+ add:['Add a sound','Opens a collection of ready-made drums, percussion, instruments and effects. Click one to hear it, then press <b>Add</b>. Each becomes a new row. To use your own, press <b>Add your own sound</b> there and load a WAV or MP3. Longer ones open in the editor, where you can trim, fit and chop them.'],
  mic:['Record your voice','Records from your microphone while the section plays, so you stay in time. Then trim it, fit it to the beat or chop it into pieces you can play with A to L.'],
  synth:['Synth','Makes a new sound from scratch. Pick a starting point, then shape it. You can add several.'],
  view:['Beats and Song','<b>Beats</b> shows the squares for one section. <b>Song</b> shows every sound across the whole song, like a timeline.'],

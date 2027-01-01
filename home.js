@@ -12,7 +12,7 @@ let line_=Promise.resolve();const inLine=f=>{const p=line_.then(f);line_=p.catch
 const newIndex=()=>({v:2,boards:[],templates:[]}),readIndex=async()=>await store.get('index')||newIndex();
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const okNote=x=>typeof x==='number'&&x>=0&&x<=1||Array.isArray(x)&&x.length===2&&x.every(n=>typeof n==='number'&&n>=0&&n<=64);
-const valid=d=>!!(d?.st?.pats?.length&&d.st.song?.length&&d.st.pats.every(p=>p?.n&&[undefined,1,2,4,8].includes(p.len)&&Object.values(p.n).every(q=>Object.entries(q).every(([k,x])=>/^[\d.]+:n?\d+$/.test(k)&&okNote(x))))&&d.st.song.every(s=>d.st.pats[s.pat]&&Array.isArray(s.ch)&&s.ch.length&&s.ch.every(chordOf)&&s.bars>0&&s.bars<=64)&&d.st.bpm>=40&&d.st.bpm<=300&&(!d.st.scale||SCALES[d.st.scale])&&d.st.mix);
+const valid=d=>!!(d?.st?.pats?.length&&d.st.song?.length&&d.st.pats.every(p=>p?.n&&[undefined,1,2,4,8].includes(p.len)&&Object.values(p.n).every(q=>Object.entries(q).every(([k,x])=>/^[\d.]+:n?\d+$/.test(k)&&okNote(x))))&&d.st.song.every(s=>d.st.pats[s.pat]&&Array.isArray(s.ch)&&s.ch.length&&s.ch.every(chordOf)&&s.bars>0&&s.bars<=64)&&d.st.bpm>=40&&d.st.bpm<=300&&(!d.st.scale||SCALES[d.st.scale])&&(!d.st.added||Array.isArray(d.st.added)&&d.st.added.every(a=>/^ad\w+$/.test(a?.id)&&typeof a.name==='string'&&known(a.lib)))&&d.st.mix);
 // ---------- the open board ----------
 let open=null,saveT,dirty=false;
 const about=(id,name,s)=>({id,name,updated:Date.now(),bpm:s.bpm,key:NOTE[(2+s.key+12)%12]+' '+SCALES[s.scale||'minor'].name.toLowerCase(),secs:s.song.map(x=>[x.bars,x.bloom,Object.values(s.pats[x.pat].n).filter(n=>Object.keys(n).length).length])});

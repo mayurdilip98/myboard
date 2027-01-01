@@ -1,6 +1,6 @@
 'use strict';
 // The board itself: sounds, audio engine, timing and the main screen.
-// Load order: samples, help, theory, app, clips (voice and sound editing), studio (panel, mixer, MIDI, export), home (boards and saving).
+// Load order: samples, help, theory, app, clips (voice and sound editing), library (ready-made sounds), studio (panel, mixer, MIDI, export), home (boards and saving).
 // When running as the Mac app, files and saving go through the app instead of the browser.
 const native=window.webkit?.messageHandlers?.native;
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -310,7 +310,7 @@ function drawTop(){for(const k of['bpm','swing','vol'])$(k).value=st[k];$('bpmO'
  $('mLoop').setAttribute('aria-pressed',st.mode==='loop');$('mSong').setAttribute('aria-pressed',st.mode==='song')}
 const COL=['#ffd08a','#ffb3a1','#b8f0a0','#a1e8ff','#e0b3ff'];
 function all(){
- TR=[...BASE,...(st.synths||[]).map((s,i)=>({id:s.id,name:s.name,col:COL[(i+2)%5],kind:'synth',g:.2,pan:0,rev:.25,dly:.15,len:2,rows:HAND,syn:s})),
+ TR=[...BASE,...(st.synths||[]).map((s,i)=>({id:s.id,name:s.name,col:COL[(i+2)%5],kind:'synth',g:.2,pan:0,rev:.25,dly:.15,len:2,rows:HAND,syn:s})),...(st.added||[]).map(libTrack),
   ...custom.map((c,i)=>{const n=st.mix[c.id]?.clip?.cuts?.length||0;return{id:c.id,name:c.name,col:COL[i%5],kind:n?'slices':'hit',g:.6,pan:0,rev:.15,dly:0,custom:1,...(n?{rows:Array.from({length:n+1},(_,i)=>'Slice '+(i+1))}:{})}})];
  st.sel=clamp(st.sel,0,st.song.length-1);if(!trackOf(cur))cur='kick';if(ac)custom.forEach(c=>prepClip(c.id));if(eng)applyMix(eng);drawTop();drawInspect();drawGrid();drawPanel();keep()}
 // ---------- playhead, meters and flower ----------

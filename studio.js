@@ -7,7 +7,7 @@ const device=(title,help,...kids)=>el('div',{cls:'device'},el('h3',{},title,help
 function drawPanel(){
  const t=trackOf(cur)||TR[0];cur=t.id;const P=$('panel');P.style.setProperty('--c',t.col);rolls=[];drawLane=null;
  const tabs=[['notes','Notes'],['fx','Effects'],['time','Over time'],...(t.kind==='synth'?[['synth','Shape the synth']]:[]),['mixer','Mixer']];if(!tabs.some(x=>x[0]===tab))tab='notes';
- const title=el('h2',{},el('i',{cls:'chip'}),t.name,info('about:'+t.id));title.querySelector('.i').dataset.name=t.name;
+ const title=el('h2',{},el('i',{cls:'chip'}),t.name,info('about:'+(t.lib?'lib-'+t.lib:t.id)));title.querySelector('.i').dataset.name=t.name;
  const head=el('div',{cls:'ph'},tab==='mixer'?el('h2',{},'Mixer',info('mixer')):title,el('div',{cls:'seg'},...tabs.map(([k,l])=>el('button',{textContent:l,'aria-pressed':k===tab,onclick:()=>{tab=k;drawPanel()}}))));
  P.replaceChildren(head);
  if(tab==='mixer')return drawMixer();
@@ -17,8 +17,8 @@ function drawPanel(){
   if(sec().off?.includes(t.id))head.append(el('button',{textContent:'Off in this section. Turn on',onclick:()=>sectionOff(sec(),t.id)}));
  }
  if(t.custom)head.append(el('button',{textContent:'Edit and chop',cls:'solid',onclick:()=>editClip(t.id)}));
- if(t.custom||t.kind==='synth')head.append(el('button',{textContent:'Rename',onclick:async()=>{const n=await askName('What should this sound be called?',t.name,'Rename');if(!n)return;snap();if(t.custom){custom.find(c=>c.id===t.id).name=n.slice(0,24);customChanged=true}else st.synths.find(s=>s.id===t.id).name=n.slice(0,24);all()}}),
-  el('button',{textContent:'Remove',onclick:async()=>{if(!await ask(t.custom?'Remove "'+t.name+'" from this board? Undo will not bring the audio back.':'Remove "'+t.name+'" from this board?','Remove'))return;snap();if(t.custom){custom=custom.filter(c=>c.id!==t.id);customChanged=true;delete CLIP[t.id]}else st.synths=st.synths.filter(s=>s.id!==t.id);st.pats.forEach(p=>delete p.n[t.id]);st.song.forEach(s=>{for(const k in s.auto||{})if(k.startsWith(t.id+'.'))delete s.auto[k]});delete st.mix[t.id];cur='kick';all()}}));
+ if(t.custom||t.lib||t.kind==='synth')head.append(el('button',{textContent:'Rename',onclick:async()=>{const n=await askName('What should this sound be called?',t.name,'Rename');if(!n)return;snap();if(t.custom){custom.find(c=>c.id===t.id).name=n.slice(0,24);customChanged=true}else(t.lib?st.added:st.synths).find(s=>s.id===t.id).name=n.slice(0,24);all()}}),
+  el('button',{textContent:'Remove',onclick:async()=>{if(!await ask(t.custom?'Remove "'+t.name+'" from this board? Undo will not bring the audio back.':'Remove "'+t.name+'" from this board?','Remove'))return;snap();if(t.custom){custom=custom.filter(c=>c.id!==t.id);customChanged=true;delete CLIP[t.id]}else if(t.lib)st.added=st.added.filter(s=>s.id!==t.id);else st.synths=st.synths.filter(s=>s.id!==t.id);st.pats.forEach(p=>delete p.n[t.id]);st.song.forEach(s=>{for(const k in s.auto||{})if(k.startsWith(t.id+'.'))delete s.auto[k]});delete st.mix[t.id];cur='kick';all()}}));
  if(tab==='notes')drawNotes(t,P);else if(tab==='fx')drawFx(t,P);else if(tab==='time')drawTime(t,P);else drawSynth(t,P);
  refreshCells();
 }
