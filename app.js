@@ -65,7 +65,10 @@ const mixOf=id=>{const m=st.mix[id]||(st.mix[id]={});if(m.drive===undefined){con
 const sec=()=>st.song[st.sel],pat=()=>st.pats[sec().pat],notes=id=>pat().n[id]||(pat().n[id]={}),trackOf=id=>TR.find(t=>t.id===id);
 const buttons=()=>{$('undo').disabled=!undo.length;$('redo').disabled=!redo.length};
 const snap=()=>{undo.push(JSON.stringify(st));if(undo.length>80)undo.shift();redo=[];buttons()};
-function travel(from,to){if(!from.length)return;to.push(JSON.stringify(st));const m=st.mode;st=JSON.parse(from.pop());st.mode=m;buttons();all()}
+function travel(from,to){if(!from.length)return;to.push(JSON.stringify(st));const m=st.mode;st=JSON.parse(from.pop());st.mode=m;picked=null;syncCustom();buttons();all()}
+// Audio of removed sounds is kept until the board is closed, so Undo can bring it back.
+const attic={};
+function syncCustom(){for(const c of custom.slice())if(!st.mix[c.id]){attic[c.id]=c;custom=custom.filter(x=>x!==c);customChanged=true}for(const id in attic)if(st.mix[id]&&!custom.some(c=>c.id===id)){custom.push(attic[id]);customChanged=true}}
 let toastT;const toast=m=>{$('toast').textContent=m;$('toast').classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('show'),3600)};
 // ---------- notes ----------
 // A note is stored as "step:row" → loudness, or [loudness, length]. Step counts 16ths and may be a fraction.
@@ -229,18 +232,46 @@ const mark=(c,v,tail)=>{c.classList.toggle('on',v>0);c.classList.toggle('tail',!
 function refreshCells(){const n=cols();
  for(const id in cells){const a=new Array(n).fill(0),q=pat().n[id]||{};for(const k in q){const i=colOf(cut(k)[0]);if(i>=0&&i<n)a[i]=Math.max(a[i],loud(q[k]))}cells[id].forEach((c,i)=>mark(c,a[i]))}
  const q=pat().n[cur]||{};rolls.forEach(R=>{const a=new Array(n).fill(0),tail=[];for(const k in q){const[s,r]=cut(k);if(!R.row.toks.includes(r))continue;const i=colOf(s);if(i>=0&&i<n)a[i]=Math.max(a[i],loud(q[k]));for(let j=i+1;j<n&&j<i+lenOf(q[k])/gridDiv()-.01;j++)tail[j]=1}R.list.forEach((c,i)=>mark(c,a[i],tail[i]))});
- drawLane?.()}
+ drawLane?.();markPicked()}
 function stepRow(t,row){const box=el('div',{cls:'steps'}),list=[],n=cols(),d=gridDiv();
  for(let i=0;i<n;i++){const s=i*d,c=el('i');if(Math.floor(s/4+.01)%2===0)c.classList.add('b');if(i&&Math.abs(s%16)<.01)c.classList.add('bar');c.dataset.s=i;list.push(c);box.append(c)}
- const toks=row?row.toks:null,put=()=>row?row.put:t.rows?(lastRow[t.id]??0):0;
- const set=i=>{const q=notes(t.id);if(drag.stretch){const s=cut(drag.stretch)[0];q[drag.stretch]=pack(loud(q[drag.stretch]),Math.max(d,colStep(i)+d-s))}else{const old=within(t.id,i,toks);if(drag.v){if(old.length)old.forEach(k=>q[k]=pack(drag.v,lenOf(q[k])));else q[stepKey(colStep(i),put())]=drag.v}else old.forEach(k=>delete q[k])}refreshCells();keep()};
+ const toks=row?row.toks:null;box._keys=i=>within(t.id,i,toks).map(k=>t.id+'|'+k);const put=()=>row?row.put:t.rows?(lastRow[t.id]??0):0;
+ const set=i=>{const q=notes(t.id);if(drag.stretch){const s=cut(drag.stretch)[0];q[drag.stretch]=pack(loud(q[drag.stretch]),Math.max(d,colStep(i)+d-s))}else{const old=within(t.id,i,toks);if(drag.v){if(old.length)old.forEach(k=>q[k]=pack(drag.v,lenOf(q[k])));else q[stepKey(colStep(i),put())]=drag.v}else old.forEach(k=>delete q[k])}if(drag.v||drag.stretch){drag.made.push(...box._keys(i));picked={kind:'notes',keys:new Set(drag.made)}}else picked=null;refreshCells();keep()};
  box.onpointerdown=ev=>{const c=ev.target.closest('i');if(!c)return;ev.preventDefault();const i=+c.dataset.s,old=within(t.id,i,toks),q=notes(t.id),now=old.length?Math.max(...old.map(k=>loud(q[k]))):0,want=ev.button===2||ev.ctrlKey?.5:1;snap();
-  drag={v:now===want||now&&want===1?0:want,set,box,last:i};if(row)lastRow[t.id]=row.put;if(cur!==t.id)select(t.id);
+  drag={v:now===want||now&&want===1?0:want,set,box,last:i,made:[]};if(row)lastRow[t.id]=row.put;if(cur!==t.id)select(t.id);
   if(ev.shiftKey&&row){const k=old[0]||stepKey(colStep(i),put());if(!old.length)q[k]=1;drag.stretch=k}
   set(i);if((drag.v||drag.stretch)&&!playing)jam(t,put(),drag.v||1)};
  box.oncontextmenu=ev=>ev.preventDefault();return{box,list,row}}
 addEventListener('pointermove',ev=>{if(!drag)return;const c=document.elementFromPoint(ev.clientX,ev.clientY)?.closest?.('.steps i');if(c&&c.parentNode===drag.box&&+c.dataset.s!==drag.last){const to=+c.dataset.s;if(drag.stretch){drag.last=to;return drag.set(to)}const d=Math.sign(to-drag.last);while(drag.last!==to){drag.last+=d;drag.set(drag.last)}}});
 addEventListener('pointerup',()=>drag=null);addEventListener('pointercancel',()=>drag=null);
+// ---------- selecting and deleting ----------
+// picked is the last thing clicked: a sound, section, clip, movement point or a set of notes ("sound|step:row").
+let picked=null;
+const pick=p=>{picked=p;markPicked()};
+function markPicked(){
+ document.querySelectorAll('.picked').forEach(e=>e.classList.remove('picked'));const p=picked;if(!p)return;const on=e=>e?.classList.add('picked'),row=id=>$('grid').querySelector(`.row[data-id="${id}"]`);
+ if(p.kind==='sound')on(row(p.id)?.querySelector('.name'));else if(p.kind==='section')on($('cards')?.children[p.i]);else if(p.kind==='clip')on(row(p.id)?.querySelector('.clips')?.children[p.i]);
+ else if(p.kind==='notes')document.querySelectorAll('.steps i.on').forEach(c=>{if(c.parentNode._keys?.(+c.dataset.s).some(k=>p.keys.has(k)))on(c)})}
+// Cmd-drag or Option-drag over the squares selects the beats inside the box.
+function boxSelect(ev){const x=ev.clientX,y=ev.clientY,b=el('div',{cls:'lasso'}),area=ev.target.closest('.rollbox')||$('grid');document.body.append(b);
+ const move=e=>{const l=Math.min(x,e.clientX),r=Math.max(x,e.clientX),t=Math.min(y,e.clientY),m=Math.max(y,e.clientY),keys=new Set();b.style.cssText=`left:${l}px;top:${t}px;width:${r-l}px;height:${m-t}px`;
+  area.querySelectorAll('.steps i.on').forEach(c=>{const q=c.getBoundingClientRect();if(q.right>=l&&q.left<=r&&q.bottom>=t&&q.top<=m)c.parentNode._keys?.(+c.dataset.s).forEach(k=>keys.add(k))});pick(keys.size?{kind:'notes',keys}:null)};
+ const up=()=>{b.remove();removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);move(ev)}
+addEventListener('pointerdown',e=>{if(!(e.metaKey||e.altKey)||e.button||!e.target.closest?.('.track,.roll')||e.target.closest('.side,button'))return;e.preventDefault();e.stopPropagation();boxSelect(e)},true);
+const askDelete=text=>ask(text+' You can undo this.','Delete',true);
+async function removeSound(id){const t=trackOf(id);if(!t)return;if(TR.length<2)return toast('A board needs at least one sound');
+ if(!await askDelete(`Delete "${t.name}" and all its beats from this board?`))return;
+ snap();if(t.custom){attic[id]=custom.find(c=>c.id===id);custom=custom.filter(c=>c.id!==id);customChanged=true;delete CLIP[id]}else if(t.lib)st.added=st.added.filter(s=>s.id!==id);else if(t.kind==='synth')st.synths=st.synths.filter(s=>s.id!==id);else st.gone=[...(st.gone||[]),id];
+ st.pats.forEach(p=>delete p.n[id]);st.song.forEach(s=>{for(const k in s.auto||{})if(k.startsWith(id+'.'))delete s.auto[k];if(s.off){s.off=s.off.filter(x=>x!==id);if(!s.off.length)delete s.off}});delete st.mix[id];
+ const i=TR.indexOf(t);cur=(TR[i+1]||TR[i-1]).id;picked=null;all()}
+async function removeSection(i){const s=st.song[i];if(!s)return;if(st.song.length<2)return toast('A song needs at least one section');
+ if(!await askDelete(`Delete the section "${st.pats[s.pat].name}"?`))return;snap();st.song.splice(i,1);if(st.sel>=i)st.sel=Math.max(0,st.sel-1);picked=null;all()}
+async function clearNotes(id,i){const s=st.song[i],P=st.pats[s.pat],n=Object.keys(P.n[id]||{}).length,uses=st.song.filter(x=>x.pat===s.pat).length;if(!n)return toast('There are no beats here to delete');
+ if(!await askDelete(`Delete all ${trackOf(id).name} beats in "${P.name}"?`+(uses>1?` This changes all ${uses} sections that use it.`:'')))return;snap();delete P.n[id];picked=null;all()}
+async function deletePicked(){const p=picked;if(!p)return toast('Click what you want to delete first, then press Delete');
+ if(p.kind==='sound')return removeSound(p.id);if(p.kind==='section')return removeSection(p.i);if(p.kind==='clip')return clearNotes(p.id,p.i);if(p.kind==='point')return p.remove();
+ const P=pat(),list=[...p.keys].map(k=>{const i=k.indexOf('|');return[k.slice(0,i),k.slice(i+1)]}).filter(([id,k])=>P.n[id]?.[k]!=null);if(!list.length){picked=null;return toast('Click what you want to delete first, then press Delete')}
+ if(!await askDelete(list.length>1?`Delete these ${list.length} beats?`:`Delete this ${trackOf(list[0][0]).name} beat?`))return;snap();for(const[id,k]of list)delete P.n[id][k];picked=null;refreshCells();keep()}
 // ---------- drawing the main screen ----------
 // A small value box: drag sideways to change, double-click to reset.
 function numbox(label,min,max,step,v,reset,fmt,on){const o=el('output',{textContent:fmt(v)}),i=el('input',{type:'range',min,max,step,value:v,'aria-label':label,title:label}),fill=()=>{i.style.setProperty('--p',(i.value-min)/(max-min)*100+'%');o.textContent=fmt(+i.value)};i.oninput=()=>{fill();on(+i.value)};i.ondblclick=()=>{i.value=reset;i.oninput()};fill();return el('span',{cls:'nb'},i,o)}
@@ -257,7 +288,7 @@ function drawGrid(){
  $('grid').replaceChildren(el('div',{cls:'top'},sections,head),...TR.map(t=>{
   const row=el('div',{cls:'row track',style:'--c:'+t.col});row.dataset.id=t.id;let body;
   if(view==='beats'){const r=stepRow(t);cells[t.id]=r.list;body=r.box}else body=el('div',{cls:'clips'});
-  row.append(el('div',{cls:'side'},el('button',{cls:'name',textContent:t.name,title:'Play and select',onclick:()=>{select(t.id);jam(t,lastRow[t.id]??0)}}),controls(t)),body);return row}),view==='song'?el('div',{id:'playhead'}):'');
+  row.append(el('div',{cls:'side'},el('button',{cls:'name',textContent:t.name,title:'Play and select. Press Delete to remove',onclick:()=>{select(t.id);pick({kind:'sound',id:t.id});jam(t,lastRow[t.id]??0)}}),controls(t)),body);return row}),view==='song'?el('div',{id:'playhead'}):'');
  drawSong();markRows();refreshCells();drawGridbar()}
 function beatNumbers(){const hs=el('div',{cls:'steps'}),d=gridDiv();for(let i=0;i<cols();i++){const s=colStep(i);hs.append(el('span',{cls:i&&Math.abs(s%16)<.01?'bar':'',textContent:Math.abs(s%4)<.01||Math.abs(s%4)>3.99?Math.round(s/4)+1:''}))}return hs}
 function markRows(){const solo=TR.some(t=>mixOf(t.id).solo);for(const r of $('grid').querySelectorAll('.row[data-id]')){const m=mixOf(r.dataset.id);r.classList.toggle('sel',r.dataset.id===cur);r.classList.toggle('off',m.mute||solo&&!m.solo)}}
@@ -269,11 +300,11 @@ function miniature(t,s){const P=st.pats[s.pat],q=P.n[t.id],keys=Object.keys(q),L
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${s.bars*16} ${H}`);svg.setAttribute('preserveAspectRatio','none');
  for(let i=0;i<reps;i++){const p=document.createElementNS(ns,'path');p.setAttribute('d',one);p.setAttribute('transform',`translate(${i*L})`);svg.append(p)}return svg}
 function drawSong(){const go=i=>{st.sel=i;if(playing&&st.mode==='song'){pos=0;for(let k=0;k<i;k++)pos+=st.song[k].bars*16}all()};let bar=1;
- $('cards')?.replaceChildren(...st.song.map((s,i)=>{const c=el('button',{cls:'card','aria-pressed':i===st.sel,style:`--b:${s.bars};--o:${s.bloom}%`,title:st.pats[s.pat].name+', '+s.bars+' bars',onclick:()=>go(i),ondblclick:()=>setView('beats')},el('small',{textContent:bar}),el('b',{textContent:st.pats[s.pat].name}));bar+=s.bars;return c}));
+ $('cards')?.replaceChildren(...st.song.map((s,i)=>{const c=el('button',{cls:'card','aria-pressed':i===st.sel,style:`--b:${s.bars};--o:${s.bloom}%`,title:st.pats[s.pat].name+', '+s.bars+' bars. Press Delete to remove',onclick:()=>{go(i);pick({kind:'section',i})},ondblclick:()=>setView('beats')},el('small',{textContent:bar}),el('b',{textContent:st.pats[s.pat].name}));bar+=s.bars;return c}));
  if(view==='song')for(const r of $('grid').querySelectorAll('.row[data-id]')){const t=trackOf(r.dataset.id);r.querySelector('.clips').replaceChildren(...st.song.map((s,i)=>{
   const has=Object.keys(st.pats[s.pat].n[t.id]||{}).length>0,off=s.off?.includes(t.id),c=el('button',{cls:'clip'+(has?' has':'')+(off?' out':'')+(i===st.sel?' here':''),style:`--b:${s.bars}`,'aria-label':`${t.name} in ${st.pats[s.pat].name}${has?off?', turned off':'':', empty'}`,title:has?'Click to choose, double-click to edit, right-click to turn off in this section':'Double-click to add beats here',
-   onclick:()=>{if(st.sel!==i)go(i);select(t.id)},ondblclick:()=>{select(t.id);setView('beats')},oncontextmenu:e=>{e.preventDefault();if(has)sectionOff(s,t.id)}});if(has)c.append(miniature(t,s));return c}))}
- if(playing)layout()}
+   onclick:()=>{if(st.sel!==i)go(i);select(t.id);pick({kind:'clip',i,id:t.id})},ondblclick:()=>{select(t.id);setView('beats')},oncontextmenu:e=>{e.preventDefault();if(has)sectionOff(s,t.id)}});if(has)c.append(miniature(t,s));return c}))}
+ if(playing)layout();markPicked()}
 const sectionOff=(s,id)=>{snap();s.off=s.off?.includes(id)?s.off.filter(x=>x!==id):[...(s.off||[]),id];if(!s.off.length)delete s.off;drawSong();drawInspect();drawPanel();keep()};
 function markCard(i){[...($('cards')?.children||[])].forEach((c,k)=>c.classList.toggle('playing',k===i))}
 function setView(v){view=v;drawTop();drawGrid()}
@@ -292,10 +323,10 @@ function drawInspect(){const s=sec(),I=$('inspect'),edit=f=>{snap();f();all()};
  I.replaceChildren(el('label',{},el('span',{},'Pattern',info('pattern')),ps),el('label',{},'Name',el('input',{type:'text',maxLength:24,value:pat().name,onchange:e=>edit(()=>pat().name=e.target.value.trim()||'Untitled')})),el('label',{},el('span',{},'Bars',info('bars')),barSel),ch,
   B('Add section',()=>edit(()=>{st.pats.push({name:'New '+(st.pats.length+1),n:{}});st.song.splice(st.sel+1,0,{pat:st.pats.length-1,bars:4,ch:s.ch.slice(),bloom:s.bloom});st.sel++})),
   B('Duplicate',()=>edit(()=>{st.pats.push({...clone(pat()),name:(pat().name+' 2').slice(0,24)});st.song.splice(st.sel+1,0,{...clone(s),pat:st.pats.length-1});st.sel++})),
-  B('←',()=>move(-1),st.sel===0,'Move section left'),B('→',()=>move(1),st.sel===st.song.length-1,'Move section right'),B('Delete',()=>edit(()=>{st.song.splice(st.sel,1);st.sel=Math.max(0,st.sel-1)}),st.song.length<2),info('sections'));
+  B('←',()=>move(-1),st.sel===0,'Move section left'),B('→',()=>move(1),st.sel===st.song.length-1,'Move section right'),B('Delete',()=>removeSection(st.sel),st.song.length<2),info('sections'));
 }
 function drawGridbar(){const P=pat(),L=patLen(P),pb=pageBars(),seg=(...b)=>el('div',{cls:'seg'},...b);
- const setLen=n=>{snap();for(const id in P.n){const q=P.n[id];if(n>L)for(const k of Object.keys(q)){const[s,r]=cut(k);for(let x=s+L*16;x<n*16;x+=L*16)q[stepKey(x,r)]=clone(q[k])}else for(const k of Object.keys(q))if(cut(k)[0]>=n*16)delete q[k]}P.len=n;page=0;drawGrid();drawPanel();keep()};
+ const setLen=async n=>{if(n<L&&Object.values(P.n).some(q=>Object.keys(q).some(k=>cut(k)[0]>=n*16))&&!await askDelete(`Make this pattern shorter? Beats after bar ${n} will be deleted.`))return drawGridbar();snap();for(const id in P.n){const q=P.n[id];if(n>L)for(const k of Object.keys(q)){const[s,r]=cut(k);for(let x=s+L*16;x<n*16;x+=L*16)q[stepKey(x,r)]=clone(q[k])}else for(const k of Object.keys(q))if(cut(k)[0]>=n*16)delete q[k]}P.len=n;page=0;drawGrid();drawPanel();keep()};
  $('gridbar').replaceChildren(seg(...[['beats','Beats'],['song','Song']].map(([v,l])=>el('button',{textContent:l,'aria-pressed':view===v,onclick:()=>setView(v)}))),info('view'),
  ...(view==='song'?[el('span',{cls:'hint',textContent:'Double-click a clip to edit its beats. Right-click to turn that sound off in one section.'})]:[
   el('label',{},el('span',{},'Pattern length',info('patlen')),el('select',{onchange:e=>setLen(+e.target.value)},...[1,2,4,8].map(n=>el('option',{value:n,textContent:n===1?'1 bar':n+' bars',selected:n===L})))),
@@ -310,9 +341,9 @@ function drawTop(){for(const k of['bpm','swing','vol'])$(k).value=st[k];$('bpmO'
  $('mLoop').setAttribute('aria-pressed',st.mode==='loop');$('mSong').setAttribute('aria-pressed',st.mode==='song')}
 const COL=['#ffd08a','#ffb3a1','#b8f0a0','#a1e8ff','#e0b3ff'];
 function all(){
- TR=[...BASE,...(st.synths||[]).map((s,i)=>({id:s.id,name:s.name,col:COL[(i+2)%5],kind:'synth',g:.2,pan:0,rev:.25,dly:.15,len:2,rows:HAND,syn:s})),...(st.added||[]).map(libTrack),
+ TR=[...BASE.filter(t=>!st.gone?.includes(t.id)),...(st.synths||[]).map((s,i)=>({id:s.id,name:s.name,col:COL[(i+2)%5],kind:'synth',g:.2,pan:0,rev:.25,dly:.15,len:2,rows:HAND,syn:s})),...(st.added||[]).map(libTrack),
   ...custom.map((c,i)=>{const n=st.mix[c.id]?.clip?.cuts?.length||0;return{id:c.id,name:c.name,col:COL[i%5],kind:n?'slices':'hit',g:.6,pan:0,rev:.15,dly:0,custom:1,...(n?{rows:Array.from({length:n+1},(_,i)=>'Slice '+(i+1))}:{})}})];
- st.sel=clamp(st.sel,0,st.song.length-1);if(!trackOf(cur))cur='kick';if(ac)custom.forEach(c=>prepClip(c.id));if(eng)applyMix(eng);drawTop();drawInspect();drawGrid();drawPanel();keep()}
+ st.sel=clamp(st.sel,0,st.song.length-1);if(!trackOf(cur))cur=TR[0].id;if(ac)custom.forEach(c=>prepClip(c.id));if(eng)applyMix(eng);drawTop();drawInspect();drawGrid();drawPanel();keep()}
 // ---------- playhead, meters and flower ----------
 let shown=-1;function paint(s){const i=s<0?-1:colOf(s);if(i===shown)return;for(const L of[...Object.values(cells),...rolls.map(r=>r.list)]){L[shown]?.classList.remove('now');L[i]?.classList.add('now')}shown=i}
 const fx=$('flower').getContext('2d'),wave=new Float32Array(1024),small=new Float32Array(512);let lev=0,opn=.5;
@@ -341,9 +372,9 @@ $('key').onchange=e=>{snap();st.key=+e.target.value;all()};
 $('scale').onchange=e=>{snap();const a=inKey(st.scale||'minor'),b=inKey(e.target.value);for(const s of st.song)s.ch=s.ch.map(c=>a.includes(c)?b[a.indexOf(c)]:c);st.scale=e.target.value;all()};
 $('undo').onclick=()=>travel(undo,redo);$('redo').onclick=()=>travel(redo,undo);
 addEventListener('keydown',e=>{if(document.body.classList.contains('athome')||e.target.matches('input[type=text]')||document.querySelector('dialog'))return;const k=e.key.toLowerCase();if((e.metaKey||e.ctrlKey)&&k==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click();return}if(e.metaKey||e.ctrlKey||e.altKey||e.target.matches('select'))return;
- if(k===' '){e.preventDefault();if(!e.repeat)$('play').click();return}if(e.repeat)return;if(k==='r')return $('rec').click();if(k==='c')return $('metro').click();
- const d='1234567890'.indexOf(k);if(d>=0)return jam(TR[d]);const a='asdfghjkl;'.indexOf(k);if(a>=0){let t=trackOf(cur);if(!t.rows)t=trackOf('handpan');if(a<t.rows.length){lastRow[t.id]=a;jam(t,a,1,true).then(f=>held[k]?.up?f?.():held[k]={f});held[k]={}}}});
+ if(k===' '){e.preventDefault();if(!e.repeat)$('play').click();return}if(e.repeat)return;if(k==='backspace'||k==='delete'){e.preventDefault();return deletePicked()}if(k==='escape'){picked=null;return markPicked()}if(k==='r')return $('rec').click();if(k==='c')return $('metro').click();
+ const d='1234567890'.indexOf(k);if(d>=0)return TR[d]&&jam(TR[d]);const a='asdfghjkl;'.indexOf(k);if(a>=0){let t=trackOf(cur);if(!t.rows)t=trackOf('handpan')||TR.find(x=>x.rows);if(t&&a<t.rows.length){lastRow[t.id]=a;jam(t,a,1,true).then(f=>held[k]?.up?f?.():held[k]={f});held[k]={}}}});
 const held={};addEventListener('keyup',e=>{const k=e.key.toLowerCase(),h=held[k];if(h){if(h.f){h.f();delete held[k]}else h.up=true}if(e.key===' '&&e.target.matches('button'))e.preventDefault()});
 // Small question boxes. ask → true or false, askName → text or null.
-const ask=(text,yes)=>new Promise(r=>{const d=el('dialog',{},el('p',{textContent:text}),el('div',{},el('button',{textContent:'Cancel',onclick:()=>d.close()}),el('button',{cls:'solid',textContent:yes,onclick:()=>d.close('yes')})));d.onclose=()=>{r(d.returnValue==='yes');d.remove()};document.body.append(d);d.showModal()});
+const ask=(text,yes,ready)=>new Promise(r=>{const d=el('dialog',{},el('p',{textContent:text}),el('div',{},el('button',{textContent:'Cancel',onclick:()=>d.close()}),el('button',{cls:'solid',textContent:yes,onclick:()=>d.close('yes')})));d.onclose=()=>{r(d.returnValue==='yes');d.remove()};document.body.append(d);d.showModal();if(ready)d.querySelector('.solid').focus()});
 const askName=(text,value,yes)=>new Promise(r=>{const i=el('input',{type:'text',maxLength:40,value,'aria-label':text}),d=el('dialog',{},el('p',{textContent:text}),i,el('div',{},el('button',{textContent:'Cancel',onclick:()=>d.close()}),el('button',{cls:'solid',textContent:yes,onclick:()=>d.close('yes')})));i.onkeydown=e=>{if(e.key==='Enter')d.close('yes')};d.onclose=()=>{r(d.returnValue==='yes'&&i.value.trim()?i.value.trim():null);d.remove()};document.body.append(d);d.showModal();i.select()});

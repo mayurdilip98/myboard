@@ -38,6 +38,7 @@ main{flex:1;min-height:120px;overflow:auto;padding:0 12px 10px;background:var(--
 .steps i{border-radius:2px;background:var(--cell);position:relative;cursor:pointer;min-width:0}.steps i.b{background:var(--cell2)}.steps .bar{margin-left:4px}.steps i:hover{box-shadow:inset 0 0 0 1px var(--dim)}
 .steps i.on{background:color-mix(in srgb,var(--c) calc(var(--v)*100%),var(--cell))}.steps i.tail{background:color-mix(in srgb,var(--c) 45%,var(--cell))}
 .steps i.now{box-shadow:inset 0 0 0 1px var(--tx)}.steps i.on.now{background:var(--tx)}
+.steps i.picked{background:#fff!important;box-shadow:0 0 0 2px var(--on)}.track .name.picked,.card.picked,.clip.picked{box-shadow:inset 0 0 0 2px #1a1a1b,0 0 0 2px var(--on)!important;border-color:var(--on)}.lasso{position:fixed;border:1px solid var(--on);background:#ffb45422;pointer-events:none;z-index:10}
 /* song timeline */
 #cards,.clips{display:flex;gap:2px;min-width:0}.card,.clip{flex:var(--b) 1 0;min-width:34px;overflow:hidden;border-radius:2px;position:relative}
 .card{text-align:left;padding:1px 0;background:var(--up);line-height:1.25}.card small,.card b{display:block;padding:0 6px;overflow:hidden;text-overflow:ellipsis}.card small{color:var(--dim);font-size:11px}.card b{font-weight:600;font-size:12px}
@@ -64,7 +65,7 @@ main{flex:1;min-height:120px;overflow:auto;padding:0 12px 10px;background:var(--
 .face{display:block;width:100%;text-align:left;background:none;padding:0 0 10px;border-radius:5px;flex:1;white-space:normal}.face b,.face span{display:block;padding:0 13px}.face b{font-size:15px;font-weight:600;margin-top:10px;overflow-wrap:anywhere}.face span{color:var(--dim)}
 .pic{display:flex;align-items:flex-end;gap:2px;height:96px;padding:12px 13px 0;background:var(--cell)}.pic i{flex:1 1 0;min-width:3px;border-radius:2px 2px 0 0}
 .acts{display:flex;border-top:1px solid var(--line)}.acts button{flex:1;background:none;border-radius:0;padding:7px 2px;font-size:12px;color:var(--dim)}.acts button:hover{color:var(--tx);background:var(--up2)}
-.newboard{display:grid;place-content:center;justify-items:center;min-height:196px;font-size:15px;font-weight:600;background:none;border:1px dashed var(--dim)}.newboard b{font-size:38px;font-weight:400;line-height:1.1}.newboard:hover{background:var(--up)}
+.boardcard.aimed{outline:2px solid var(--on)}.newboard{display:grid;place-content:center;justify-items:center;min-height:196px;font-size:15px;font-weight:600;background:none;border:1px dashed var(--dim)}.newboard b{font-size:38px;font-weight:400;line-height:1.1}.newboard:hover{background:var(--up)}
 /* boxes on top */
 #toast{position:fixed;top:12px;left:50%;transform:translate(-50%,-90px);background:var(--tx);color:#1d1d1e;padding:9px 16px;border-radius:4px;font-weight:500;transition:transform .2s;z-index:30}#toast.show{transform:translate(-50%,0)}
 dialog{background:var(--up);color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:20px;max-width:400px;box-shadow:0 20px 60px #000a}dialog::backdrop{background:#111111b0}dialog p{margin:0 0 14px;font-size:15px}dialog h2{margin:0 0 6px;font-size:19px;font-weight:600}dialog>div:last-child{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:14px}dialog>input[type=text]{width:100%;font-size:15px;padding:8px}dialog button{padding:7px 13px}
