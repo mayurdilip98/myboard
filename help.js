@@ -3,30 +3,48 @@
 const HELP={
  play:['Play and Stop','Starts or stops the music. You can also press Space.'],
  mode:['This section / Whole song','<b>This section</b> repeats only the selected box, which is best while you are building. <b>Whole song</b> plays all the boxes from left to right, starting at the selected one.'],
- rec:['Record','Turn it on, then play with your keyboard. What you play lands on the nearest square. Number keys play drums, A to L play notes. Turn it off when you are done.'],
- bloom:['Bloom','How open the sound is. Low is dark and muffled, high is bright and wide. You can also drag the flower up or down. Each section has its own bloom.'],
+ rec:['Record','Turn it on, then play with your keyboard. What you play lands on the nearest square. Number keys play drums, A to L play notes. With Click on, you get 4 clicks before it starts.'],
+ bloom:['Bloom','How open the sound is. Low is dark and muffled, high is bright and wide. You can also drag the flower up or down. Each section has its own bloom. To make it move, use <b>Over time</b>.'],
+ metro:['Click','A metronome. It helps you play in time and is never exported. Shortcut: C.'],
+ midi:['MIDI keyboard','Connects a music keyboard you plug in, and it records how hard you press. This works in Chrome and Edge. The Mac app cannot do it, so use the keys A to L there.'],
+ scale:['Scale','The family of notes your music uses. Minor is moody, Major is bright, Dorian is warm and a little hopeful, Harmonic minor is dramatic. Chords that fit the old scale change to fit the new one.'],
  bpm:['Speed','Beats per minute. 130 is house music, 90 is relaxed, 150 is fast.'],
  swing:['Swing','Delays every second step a little so the beat feels more human. 0% is exact and straight.'],
  key:['Key','Moves all the notes up or down together. Use it to match a singer or another track. Drums stay the same.'],
  vol:['Volume','How loud the whole board is. To change one sound, use the slider on its row.'],
- file:['Undo, Save, Open, Export','<b>Undo</b> takes back your last change. <b>Save</b> keeps a project file you can edit later. <b>Open</b> loads one. <b>Export WAV</b> makes a music file to share or use in a video. It exports the whole song or only this section, whichever is switched on.'],
- cards:['Song sections','Each box is one part of your song, such as an intro or a drop. Wider boxes last longer. The yellow line shows its bloom. Click a box to edit it.'],
+ file:['Saving and exporting','Your board saves itself. <b>Save as template</b> keeps a copy on the homepage to start new boards from. <b>Save file</b> makes a project file for backup or another computer. <b>Export</b> makes music: one WAV, or each sound in its own file.'],
+ cards:['Song sections','Each box is one part of your song, such as an intro or a drop. Wider boxes last longer, and the number is its first bar. The yellow line shows its bloom. Click a box to edit it.'],
  pattern:['Pattern','The beats and notes inside this section. Two sections can share one pattern, and then an edit changes both. Use Duplicate to get a separate copy.'],
- bars:['Bars','How long this section lasts. One bar is 4 kicks. The grid shows 2 bars, and they repeat until the section ends.'],
- chords:['Chords','The harmony, one chord per bar, repeating every 4 bars. Bass, plucks, keys and pad follow it by themselves. Chords with an m usually sound sadder.'],
+ bars:['Bars','How long this section lasts. One bar is 4 beats. The pattern repeats until the section ends.'],
+ chords:['Chords','The harmony, one chord per bar, repeating every 4 or 8 bars. Bass, plucks, keys and pad follow it by themselves. The first group in each list always fits your key. The others can add surprise.'],
  sections:['Add, Duplicate, Move, Delete','<b>Add section</b> makes an empty part. <b>Duplicate</b> copies this one so you can make a variation. <b>Move</b> changes its place in the song.'],
- sound:['Sounds','Click a name to hear it and open its settings at the bottom. Colors: orange is drums, yellow is rare percussion, green plays notes, purple plays chords.'],
- ms:['M and S','<b>M</b> is mute: silences this sound. <b>S</b> is solo: plays only this sound. You can solo several at once.'],
- rowvol:['Sound volume','How loud this one sound is in the mix.'],
- steps:['Beat squares','Time runs from left to right. Click to add or remove a hit, drag to paint many, right-click for a softer hit. The numbers count the beats, with 4 squares in each.'],
+ sound:['Sounds','Click a name to hear it and open its settings at the bottom. Oranges are drums, yellows are rare percussion, blues and greens play notes, purples and pinks play chords.'],
+ ms:['On and S','The numbered button turns a sound on or off. <b>S</b> is solo: plays only this sound. You can solo several at once.'],
+ rowvol:['Volume and left / right','Drag a box sideways to change it, double-click to reset it. The thin bar shows how loud the sound is right now.'],
+ steps:['Beat squares','Time runs from left to right. Click to add or remove a hit, drag to paint many, right-click for a softer hit. The numbers count the beats. In the note rows, hold Shift and drag to make a note longer.'],
  space:['Space','Adds room around the sound. Low is close and dry, high is far away in a big hall.'],
  echo:['Echo','Repeats the sound, bouncing left and right in time with the beat.'],
  pan:['Left / right','Where the sound sits between your two speakers. Spreading sounds out makes each one easier to hear.'],
  pitch:['Pitch','Makes this sound higher or lower. 12 steps is one octave.'],
  length:['Length','How long each note is held.'],
  tools:['Surprise me and Clear','<b>Surprise me</b> writes a random idea for this sound only. <b>Clear</b> empties it. Undo brings the old one back.'],
- notes:['Note rows','Higher rows are higher notes. Every row fits the key, so nothing here sounds wrong. Click a row name to hear it.'],
- add:['Your own sound','Load a WAV or MP3 and it becomes a new row. Short sounds work best, like a clap, a voice or a door.']};
+ notes:['Note rows','Higher rows are higher notes. <b>Simple</b> shows only notes that always sound good. <b>Whole scale</b> shows every note in your key. <b>Every note</b> adds the ones outside it. Click a row name to hear it.'],
+ add:['Your own sound','Load a WAV or MP3 and it becomes a new row. Longer ones open in the editor, where you can trim, fit and chop them.'],
+ mic:['Record your voice','Records from your microphone while the section plays, so you stay in time. Then trim it, fit it to the beat or chop it into pieces you can play with A to L.'],
+ synth:['Synth','Makes a new sound from scratch. Pick a starting point, then shape it. You can add several.'],
+ view:['Beats and Song','<b>Beats</b> shows the squares for one section. <b>Song</b> shows every sound across the whole song, like a timeline.'],
+ patlen:['Pattern length','How many bars before the squares repeat. Making it longer copies what you have. Making it shorter removes what no longer fits.'],
+ gridsize:['Square size','How much time one square covers. 1/16 is normal, 1/32 is for fast rolls, and triplets fit three in the space of two.'],
+ lane:['Loudness and Length','Drag the bars up or down to set each note. At the bottom, Length means the normal length for that sound.'],
+ mixer:['Mixer','Every sound side by side. The slider is volume and the meter shows its level. Below are left / right, Space (Sp) and Echo (Ec). Click a name for its effects.'],
+ tone:['Filter and tone','<b>Filter</b> makes the sound darker as you lower it. Low, Middle and High turn each part of the sound up or down. Lower the Low on anything that is not bass or kick for a cleaner mix.'],
+ punch:['Punch','<b>Squeeze</b> evens out loud and quiet moments, which helps voices. <b>Dirt</b> adds warm distortion.'],
+ pump:['Pumping','How much the music dips each time the kick hits. This is the breathing feel of house music.'],
+ how:['How it plays','<b>One at a time</b> stops the last hit when a new one starts. <b>Follow Bloom and the kick</b> makes this sound open, close and pump with the music.'],
+ time:['Over time','Draw how something changes during this section, such as a filter that opens before the drop. Click to add points and drag them.'],
+ wave:['Wave','The raw tone. <b>Width</b> spreads it out, <b>Deep layer</b> adds a low note underneath.'],
+ synfilter:['Synth filter','<b>Open</b> is brightness. <b>Ring</b> makes the edge whistle. <b>Sweep</b> opens the filter at the start of each note.'],
+ adsr:['Shape','How each note starts, falls, holds and ends. Short values give plucks, long values give strings.']};
 const ABOUT={kick:'The deep pulse. It also makes the music dip for a moment so it can punch through.',clap:'Usually on beats 2 and 4.',hat:'A short metal tick that gives drive.',shaker:'Soft movement between the beats.',bone:'A dry, high click.',claypot:'A hollow clay drum that bends upward.',water:'A falling drop of water.',slap:'An open-hand drum slap.',lowdrum:'A warm hand drum.',gong:'A long metal tone. Once per section is enough.',bass:'The low notes. Keep it off the kick so both stay clear.',harp:'Plucked strings that follow the chords.',handpan:'A soft steel drum, good for the main melody.',kalimba:'A small thumb piano, brighter than the handpan.',bowl:'A long shimmering tone. Use just a few.',roll:'The rolling chord from the ending you liked.',keys:'Gentle electric piano chords.',pad:'A warm layer that fills the background.',swell:'A reversed chord that rises. It takes about 14 squares to reach its peak, so place it before a big moment.'};
 // ---- the small i buttons ----
 const info=k=>{const b=document.createElement('button');b.type='button';b.className='i';b.textContent='i';b.dataset.help=k;b.setAttribute('aria-label','What is '+(HELP[k]?.[0]||'this sound')+'?');return b};
@@ -41,9 +59,9 @@ document.querySelectorAll('[data-i]').forEach(x=>{const b=info(x.dataset.i);x.da
 function openGuide(){closeTip();if(document.querySelector('dialog'))return;const d=document.createElement('dialog');d.className='guide';
  const list=ks=>'<dl>'+ks.map(k=>`<dt>${HELP[k][0]}</dt><dd>${HELP[k][1]}</dd>`).join('')+'</dl>';
  d.innerHTML=`<header><h2>How to use your music board</h2><button class="solid" data-x>Close</button></header><div class="body">
- <h3>Make your first beat</h3><ol><li>Press <b>Play</b>. Keep it running while you change things.</li><li>Click squares in the Kick and Hand slap rows and listen.</li><li>Click <b>Handpan</b>, then add 3 or 4 notes at the bottom.</li><li>Drag the flower up to open the sound.</li><li>Press <b>Duplicate</b>, change a few squares, and you have a second part.</li><li>Switch to <b>Whole song</b>, then press <b>Export WAV</b>.</li></ol>
- <h3>Keyboard</h3><table><tr><td><kbd>Space</kbd></td><td>Play or stop</td></tr><tr><td><kbd>1</kbd> to <kbd>0</kbd></td><td>Play the first 10 sounds, Kick to Gong</td></tr><tr><td><kbd>A</kbd> to <kbd>L</kbd>, <kbd>;</kbd></td><td>Play notes, low to high, on the selected sound</td></tr><tr><td><kbd>R</kbd></td><td>Record on or off</td></tr><tr><td><kbd>Cmd</kbd> <kbd>Z</kbd></td><td>Undo</td></tr><tr><td><kbd>?</kbd></td><td>Open this guide</td></tr></table>
- <h3>Top bar</h3>${list(['play','mode','rec','bloom','bpm','swing','key','vol','file'])}<h3>Song</h3>${list(['cards','pattern','bars','chords','sections'])}<h3>Beat grid</h3>${list(['sound','ms','rowvol','steps','add'])}<h3>Sound settings</h3>${list(['space','echo','pan','pitch','length','tools','notes'])}
+ <h3>Make your first beat</h3><ol><li>Press <b>Play</b>. Keep it running while you change things.</li><li>Click squares in the Kick and Hand slap rows and listen.</li><li>Click <b>Handpan</b>, then add 3 or 4 notes at the bottom.</li><li>Drag the flower up to open the sound.</li><li>Press <b>Duplicate</b>, change a few squares, and you have a second part.</li><li>Look at it under <b>Song</b>, then press <b>Export</b>.</li></ol>
+ <h3>Boards and templates</h3><p>The homepage holds all your boards. Each one saves itself as you work. Press <b>Save as template</b> to keep a board as a starting point: new boards made from it are copies, so the template never changes.</p><h3>Use your voice</h3><ol><li>Put on headphones and press <b>Record your voice</b>.</li><li>Drag Start and End to trim it, then choose how many bars it should last.</li><li>Press <b>At each word or hit</b> to chop it, then <b>Put slices on the grid</b>.</li><li>Move the slices around, or play them with A to L.</li></ol><h3>Keyboard</h3><table><tr><td><kbd>Space</kbd></td><td>Play or stop</td></tr><tr><td><kbd>1</kbd> to <kbd>0</kbd></td><td>Play the first 10 sounds, Kick to Gong</td></tr><tr><td><kbd>A</kbd> to <kbd>L</kbd>, <kbd>;</kbd></td><td>Play notes, low to high, on the selected sound</td></tr><tr><td><kbd>R</kbd></td><td>Record on or off</td></tr><tr><td><kbd>C</kbd></td><td>Click on or off</td></tr><tr><td><kbd>Cmd</kbd> <kbd>Z</kbd></td><td>Undo. Add <kbd>Shift</kbd> to redo</td></tr><tr><td><kbd>?</kbd></td><td>Open this guide</td></tr></table>
+ <h3>Top bar</h3>${list(['play','rec','mode','metro','midi','bloom','bpm','swing','vol','key','scale','file'])}<h3>Song</h3>${list(['view','cards','pattern','bars','chords','sections'])}<h3>Beat grid</h3>${list(['sound','ms','rowvol','steps','patlen','gridsize','mic','add','synth'])}<h3>Sound settings</h3>${list(['notes','lane','tools','tone','punch','pump','space','echo','pan','pitch','length','how','time','mixer','wave','synfilter','adsr'])}
  <h3>Tips for a clean mix</h3><ul><li>Leave empty squares. Space makes each beat stand out.</li><li>Put two drums on different squares, not the same one.</li><li>If it sounds crowded, mute sounds one by one until it clears.</li><li>Bring sounds in one at a time, and open the bloom slowly.</li></ul></div>`;
  d.querySelector('[data-x]').onclick=()=>d.close();d.onclick=e=>{if(e.target===d)d.close()};d.onclose=()=>d.remove();document.body.append(d);d.showModal();d.querySelector('.body').scrollTop=0}
 document.getElementById('help').onclick=openGuide;
