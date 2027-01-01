@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Music Board</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="classic.css"><link rel="stylesheet" href="keys.css"></head><body class="athome classic">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Music Board"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#12211f"><link rel="apple-touch-icon" href="icon.png">
+<title>Music Board</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="classic.css"><link rel="stylesheet" href="keys.css"><link rel="stylesheet" href="touch.css"></head><body class="athome classic">
 <section id="home" aria-label="Your music boards"></section>
 <header>
   <div class="bar file">
@@ -9,8 +10,8 @@
     <span class="push"></span>
     <button id="midi" aria-pressed="false" data-i="midi" data-at="after">MIDI keyboard</button>
     <button id="undo" title="Undo (Cmd Z)">Undo</button><button id="redo" title="Redo (Shift Cmd Z)">Redo</button>
-    <button id="asTemplate">Save as template</button><button id="save">Save file</button><button id="export" class="solid">Export</button><span data-i="file"></span>
-    <button id="keysBtn" aria-pressed="false" title="Show or hide the laptop keyboard (/)">Keyboard</button><button id="settings" title="Choose how the board looks">Settings</button><button id="help" title="Open the guide (?)">Help</button>
+    <button id="asTemplate">Save as template</button><button id="save" title="Your board is already saved by itself. This makes a file to keep or move to another device">Download a copy</button><button id="export" class="solid">Export</button><span data-i="file"></span>
+    <button id="keysBtn" aria-pressed="false" title="Show or hide the laptop keyboard (/)">Keyboard</button><button id="settings" title="Choose how the board looks">Settings</button><button id="explain" aria-pressed="false" title="Show what each control does">Explain</button><button id="help" title="Open the guide (?)">Help</button>
   </div>
   <div class="bar transport">
     <button id="play" class="big" data-i="play" data-at="after">Play</button>
@@ -34,10 +35,10 @@
 <section id="inspect" class="inspect" aria-label="Selected section"></section>
 <div id="gridbar" class="inspect"></div>
 <main><div id="grid"></div>
-  <div class="under"><button id="micSound" data-i="mic" data-at="after">Record your voice</button><button id="addSound" data-i="add" data-at="after">Add a sound</button><button id="addSynth" data-i="synth" data-at="after">Add a synth</button><button id="startOver">Start over with the original song</button><p class="classictip">Click to add a beat, drag to paint, right-click for a softer hit. Number keys play drums, A to L play notes, arrow keys move around the squares, Space plays or stops.</p></div>
+  <div class="under"><button id="micSound" data-i="mic" data-at="after">Record your voice</button><button id="addSound" data-i="add" data-at="after">Add a sound</button><button id="addSynth" data-i="synth" data-at="after">Add a synth</button><button id="startOver">Start over with the original song</button><p class="classictip">Click to add a beat, drag to paint, right-click for a softer hit. Number keys play drums, A to L play notes, arrow keys move around the squares, Space plays or stops.</p><p class="touchtip">Tap a square to add a beat.</p></div>
 </main>
 <section id="panel" aria-label="Selected sound"></section>
 <section id="kbd" aria-label="Laptop keyboard" hidden></section>
 <div id="toast" role="status"></div>
 <input type="file" id="openF" accept=".json" hidden><input type="file" id="soundF" accept="audio/*" hidden>
-<script src="samples.js"></script><script src="help.js"></script><script src="theory.js"></script><script src="app.js"></script><script src="clips.js"></script><script src="library.js"></script><script src="studio.js"></script><script src="look.js"></script><script src="keys.js"></script><script src="home.js"></script></body></html>
+<script src="samples.js"></script><script src="help.js"></script><script src="theory.js"></script><script src="touch.js"></script><script src="app.js"></script><script src="clips.js"></script><script src="library.js"></script><script src="studio.js"></script><script src="look.js"></script><script src="keys.js"></script><script src="home.js"></script></body></html>

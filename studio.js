@@ -5,22 +5,23 @@ const pc=v=>Math.round(v*100)+'%';
 function slider(l,min,max,step,v,fmt,on,help,reset){const o=el('output',{textContent:fmt(v)}),i=el('input',{type:'range',min,max,step,value:v,onpointerdown:snap,oninput:()=>{o.textContent=fmt(+i.value);on(+i.value)}});if(reset!=null){i.title='Double-click to reset';i.ondblclick=()=>{i.value=reset;i.oninput()}}return el('label',{},el('span',{},l,help?info(help):''),o,i)}
 const device=(title,help,...kids)=>el('div',{cls:'device'},el('h3',{},title,help?info(help):''),el('div',{cls:'dials'},...kids));
 function drawPanel(){
- const t=trackOf(cur)||TR[0];cur=t.id;const P=$('panel');P.style.setProperty('--c',tint(t));rolls=[];drawLane=null;if(classic())return drawClassicPanel(t,P);
+ const t=trackOf(cur)||TR[0];cur=t.id;const P=$('panel');P.style.setProperty('--c',tint(t));rolls=[];drawLane=null;if(classic()){drawClassicPanel(t,P);return Touch.fit()}
  const tabs=[['notes','Notes'],['fx','Effects'],['time','Over time'],...(t.kind==='synth'?[['synth','Shape the synth']]:[]),['mixer','Mixer']];if(!tabs.some(x=>x[0]===tab))tab='notes';
  const title=el('h2',{},el('i',{cls:'chip'}),t.name,info('about:'+(t.lib?'lib-'+t.lib:t.id)));title.querySelector('.i').dataset.name=t.name;
- const head=el('div',{cls:'ph'},tab==='mixer'?el('h2',{},'Mixer',info('mixer')):title,el('div',{cls:'seg'},...tabs.map(([k,l])=>el('button',{textContent:l,'aria-pressed':k===tab,onclick:()=>{tab=k;drawPanel()}}))));
+ const head=el('div',{cls:'ph'},tab==='mixer'?el('h2',{},'Mixer',info('mixer')):title,el('div',{cls:'seg'},...tabs.map(([k,l])=>el('button',{textContent:l,'aria-pressed':k===tab,onclick:()=>{tab=k;drawPanel()}}))),...Touch.room());
  P.replaceChildren(head);
  if(tab==='mixer')return drawMixer();
  if(tab==='notes'){
   head.append(el('button',{textContent:'Surprise me',onclick:()=>{surprise(t);drawPanel()}}),el('button',{textContent:'Clear',onclick:()=>clearNotes(t.id,st.sel)}),info('tools'));
   if(t.kind==='scale'||t.kind==='tone'||t.kind==='synth')head.append(el('label',{cls:'inline'},el('span',{},'Note rows',info('notes')),el('select',{onchange:e=>{mixOf(t.id).rows=e.target.value;drawPanel();keep()}},...[['easy','Simple'],['scale','Whole scale'],['all','Every note']].map(([v,l])=>el('option',{value:v,textContent:l,selected:mixOf(t.id).rows===v})))));
   if(sec().off?.includes(t.id))head.append(el('button',{textContent:'Off in this section. Turn on',onclick:()=>sectionOff(sec(),t.id)}));
+  else if(Touch.on())head.append(el('button',{textContent:'Off here',title:'Silence this sound in this section only',onclick:()=>sectionOff(sec(),t.id)}));
  }
  if(t.custom)head.append(el('button',{textContent:'Edit and chop',cls:'solid',onclick:()=>editClip(t.id)}));
  if(t.custom||t.lib||t.kind==='synth')head.append(el('button',{textContent:'Rename',onclick:async()=>{const n=await askName('What should this sound be called?',t.name,'Rename');if(!n)return;snap();if(t.custom){custom.find(c=>c.id===t.id).name=n.slice(0,24);customChanged=true}else(t.lib?st.added:st.synths).find(s=>s.id===t.id).name=n.slice(0,24);all()}}));
- head.append(el('button',{textContent:'Delete sound',title:'Or click its name and press the Delete key',onclick:()=>removeSound(t.id)}));
+ if(!Touch.on())head.append(el('button',{textContent:'Delete sound',title:'Or click its name and press the Delete key',onclick:()=>removeSound(t.id)}));
  if(tab==='notes')drawNotes(t,P);else if(tab==='fx')drawFx(t,P);else if(tab==='time')drawTime(t,P);else drawSynth(t,P);
- refreshCells();
+ refreshCells();Touch.fit();
 }
 // ---------- notes, with loudness and length underneath ----------
 let laneKind='loud',drawLane=null;
@@ -45,13 +46,15 @@ function surprise(t){snap();const n=pat().n[t.id]={},R=Math.random,len=patLen(pa
  else if(t.kind==='slices'){for(let s=0;s<32;s+=[2,3,4,4,6][Math.floor(R()*5)])half(s,Math.floor(R()*t.rows.length),1)}
  else{let r=Math.floor(t.rows.length/2);for(let s=t.id==='bass'?2:0;s<32;s+=[2,3,3,4,5][Math.floor(R()*5)]){r=clamp(r+Math.floor(R()*5)-2,0,t.rows.length-1);half(s,t.id==='bass'&&R()<.7?0:r,R()<.25?.5:1)}}keep()}
 // ---------- effects ----------
+// The sound's volume again, for touch screens too narrow to show it on the row.
+const rowVolume=t=>{const l=slider('Volume',0,120,1,mixOf(t.id).vol,v=>v,v=>{mixOf(t.id).vol=v;mixed();syncMix(t.id)},null,80);l.querySelector('input').setAttribute('aria-label','Sound volume');return l};
 function drawFx(t,P){const m=mixOf(t.id),dB=v=>(v>0?'+':'')+v,set=k=>v=>{m[k]=v;mixed()};
  const pitch=slider('Pitch',-12,12,1,m.pitch,dB,v=>{m.pitch=v;if(t.custom){clearTimeout(refit);refit=setTimeout(()=>prepClip(t.id),150)}keep()},'pitch',0),extra=[pitch];
  if(t.len)extra.push(slider('Length',1,t.id==='pad'?32:16,1,m.len,v=>v+' steps',v=>{m.len=v;keep()},'length',t.len));
  const box=el('div',{cls:'devices'},device('Notes',null,...extra),
   device('Filter and tone','tone',slider('Filter',0,100,1,m.cut,v=>v>=100?'Open':v+'%',set('cut'),null,100),slider('Low',-18,12,1,m.lo,dB,set('lo'),null,0),slider('Middle',-18,12,1,m.mid,dB,set('mid'),null,0),slider('High',-18,12,1,m.hi,dB,set('hi'),null,0)),
   device('Punch','punch',slider('Squeeze',0,1,.01,m.comp,pc,set('comp'),null,0),slider('Dirt',0,1,.01,m.drive,pc,set('drive'),null,0)),
-  device('Room',null,slider('Space',0,1,.01,m.rev,pc,set('rev'),'space',t.rev),slider('Echo',0,1,.01,m.dly,pc,set('dly'),'echo',t.dly),slider('Left / right',-1,1,.05,m.pan,panText,set('pan'),'pan',t.pan)));
+  device('Room',null,Touch.on()?rowVolume(t):'',slider('Space',0,1,.01,m.rev,pc,set('rev'),'space',t.rev),slider('Echo',0,1,.01,m.dly,pc,set('dly'),'echo',t.dly),slider('Left / right',-1,1,.05,m.pan,panText,set('pan'),'pan',t.pan)));
  if(t.id==='kick')box.append(device('Pumping','pump',slider('Amount',0,100,1,st.pump??80,v=>v+'%',v=>{st.pump=v;keep()},null,80)));
  if(t.custom)box.append(device('How it plays','how',el('button',{cls:'tog',textContent:'One at a time','aria-pressed':!!m.mono,onclick:e=>{m.mono=!m.mono;e.target.setAttribute('aria-pressed',m.mono);keep()}}),el('button',{cls:'tog',textContent:'Follow Bloom and the kick','aria-pressed':m.bus==='music',onclick:e=>{m.bus=m.bus==='music'?'dry':'music';e.target.setAttribute('aria-pressed',m.bus==='music');mixed()}})));
  P.append(box);
@@ -64,7 +67,7 @@ function drawTime(t,P){const s=sec(),kinds=[['vol','Volume'],['cut','Filter'],['
  const Y=v=>H-12-v*(H-24),dropPoint=async p=>{if(!A().includes(p)||!await askDelete('Delete this point?'))return;snap();put(A().filter(x=>x!==p));picked=null},draw=()=>{g.clearRect(0,0,W,H);for(let b=0;b<=s.bars;b++){g.fillStyle=b%4?'#3d3d3f':'#59595c';g.fillRect(b/s.bars*W,0,1,H);if(b<s.bars&&(s.bars<=16||b%4===0)){g.fillStyle='#a8a8a6';g.font='11px "Avenir Next",sans-serif';g.fillText('Bar '+(b+1),b/s.bars*W+5,13)}}
   const p=A(),col=moveKind==='bloom'?'#f7d154':t.col;if(!p.length){g.fillStyle='#a8a8a6';g.font='15px "Avenir Next",sans-serif';g.textAlign='center';g.fillText('Click to add points, or pick a shape above',W/2,H/2+6);g.textAlign='left';return}
   g.strokeStyle=col;g.lineWidth=2.5;g.beginPath();g.moveTo(0,Y(p[0][1]));p.forEach(([x,y])=>g.lineTo(x*W,Y(y)));g.lineTo(W,Y(p.at(-1)[1]));g.stroke();g.lineTo(W,H);g.lineTo(0,H);g.fillStyle=col+'33';g.fill();p.forEach(([x,y])=>{g.fillStyle=col;g.beginPath();g.arc(clamp(x*W,6,W-6),Y(y),6,0,7);g.fill()});const s1=picked?.kind==='point'&&A().includes(picked.p)&&picked.p;if(s1){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(clamp(s1[0]*W,7,W-7),Y(s1[1]),8,0,7);g.stroke()}};
- const at=e=>{const r=cv.getBoundingClientRect();return[clamp((e.clientX-r.left)/r.width,0,1),clamp(1-((e.clientY-r.top)/r.height*H-12)/(H-24),0,1)]},near=([x,y])=>{const r=cv.getBoundingClientRect();return A().findIndex(p=>Math.hypot((p[0]-x)*r.width,(p[1]-y)*r.height)<14)};
+ const at=e=>{const r=cv.getBoundingClientRect();return[clamp((e.clientX-r.left)/r.width,0,1),clamp(1-((e.clientY-r.top)/r.height*H-12)/(H-24),0,1)]},near=([x,y])=>{const r=cv.getBoundingClientRect();return A().findIndex(p=>Math.hypot((p[0]-x)*r.width,(p[1]-y)*r.height)<Touch.near(14))};
  cv.onpointerdown=e=>{const q=at(e),i=near(q);if(e.button===2||e.ctrlKey){if(i>=0)dropPoint(A()[i]);return}snap();cv.setPointerCapture(e.pointerId);if(i>=0)hold=A()[i];else{const snapX=Math.round(q[0]*s.bars*4)/(s.bars*4);hold=[snapX,q[1]];put([...A(),hold])}const mine=hold;picked={kind:'point',p:mine,remove:()=>dropPoint(mine)};markPicked();draw()};
  cv.onpointermove=e=>{if(!hold)return;const q=at(e);hold[0]=Math.round(q[0]*s.bars*4)/(s.bars*4);hold[1]=q[1];put(A().slice())};cv.onpointerup=cv.onpointercancel=()=>hold=null;
  cv.ondblclick=e=>{const i=near(at(e));if(i>=0)dropPoint(A()[i])};cv.oncontextmenu=e=>e.preventDefault();
@@ -87,7 +90,7 @@ function drawSynth(t,P){const S=st.synths.find(s=>s.id===t.id),sec2=v=>v<1?Math.
 function drawMixer(){const P=$('panel');P.querySelector('.mixer')?.remove();const solo=TR.some(t=>mixOf(t.id).solo);
  const strip=(name,col,id,v,max,on,...more)=>{const f=el('input',{type:'range',cls:'fader',min:0,max,value:v,'aria-label':name+' volume',oninput:()=>{o.textContent=f.value;on(+f.value)},onpointerdown:snap}),o=el('output',{textContent:v}),mt=el('i',{cls:'meter tall'});mt.dataset.id=id;return el('div',{cls:'strip',style:'--c:'+col},el('button',{cls:'name',textContent:name,title:name,onclick:()=>{if(id!=='main'){tab='fx';cur='';select(id);pick({kind:'sound',id})}}}),el('div',{cls:'fad'},f,mt,el('div',{cls:'scale'},...['0','12','24','36','48'].map(x=>el('span',{textContent:x})))),o,...more)};
  P.append(el('div',{cls:'mixer'},...TR.map(t=>{const m=mixOf(t.id),s=strip(t.name,t.col,t.id,m.vol,120,v=>{m.vol=v;mixed()},numbox(t.name+' left or right',-1,1,.05,m.pan,t.pan,panText,v=>{m.pan=v;mixed()}),numbox(t.name+' space',0,1,.01,m.rev,t.rev,v=>'Sp '+Math.round(v*100),v=>{m.rev=v;mixed()}),numbox(t.name+' echo',0,1,.01,m.dly,t.dly,v=>'Ec '+Math.round(v*100),v=>{m.dly=v;mixed()}),el('div',{cls:'two'},toggle(t,'mute',String(TR.indexOf(t)+1),'Turn on or off'),toggle(t,'solo','S','Solo')));s.classList.toggle('off',m.mute||solo&&!m.solo);return s}),
-  strip('Main','#f4f4f2','main',st.vol,100,v=>{st.vol=v;drawTop();if(eng)applyMix(eng);keep()})));
+  strip('Main','#f4f4f2','main',st.vol,100,v=>{st.vol=v;drawTop();if(eng)applyMix(eng);keep()})));Touch.fit();
 }
 // Keep the track list's volume boxes right after using the mixer.
 $('panel').addEventListener('change',e=>{if(tab==='mixer'||tab==='fx')for(const r of $('grid').querySelectorAll('.track')){const t=trackOf(r.dataset.id);r.querySelector('.ctl').replaceWith(controls(t))}});

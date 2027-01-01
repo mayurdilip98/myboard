@@ -224,7 +224,7 @@ async function jam(t,row=0,v=1,held=false){
 // ---------- the grid ----------
 const GRIDS={'1/16':1,'1/32':.5,'Triplets':4/3,'Fast triplets':2/3};
 let page=0,cells={},rolls=[],lane=null,drag=null,view='beats';
-const gridDiv=()=>GRIDS[st.grid]||1,pageBars=()=>Math.min(patLen(pat()),gridDiv()<1?1:2),pages=()=>Math.ceil(patLen(pat())/pageBars()),cols=()=>Math.round(pageBars()*16/gridDiv()),colStep=i=>page*pageBars()*16+i*gridDiv();
+const gridDiv=()=>GRIDS[st.grid]||1,pageBars=()=>Touch.on()?Touch.bars():Math.min(patLen(pat()),gridDiv()<1?1:2),pages=()=>Math.ceil(patLen(pat())/pageBars()),cols=()=>Math.round(pageBars()*16/gridDiv()),colStep=i=>page*pageBars()*16+i*gridDiv();
 const colOf=s=>Math.floor((s-colStep(0))/gridDiv()+.01);
 // every note of a sound that falls in one column, optionally only on some rows
 const within=(id,i,toks)=>Object.keys(pat().n[id]||{}).filter(k=>{const[s,r]=cut(k);return colOf(s)===i&&(!toks||toks.includes(r))});
@@ -314,7 +314,7 @@ function drawSong(){const go=i=>{st.sel=i;if(playing&&st.mode==='song'){pos=0;fo
  if(playing)layout();markPicked()}
 const sectionOff=(s,id)=>{snap();s.off=s.off?.includes(id)?s.off.filter(x=>x!==id):[...(s.off||[]),id];if(!s.off.length)delete s.off;drawSong();drawInspect();drawPanel();keep()};
 function markCard(i){[...($('cards')?.children||[])].forEach((c,k)=>c.classList.toggle('playing',k===i))}
-function setView(v){view=classic()?'beats':v;drawTop();drawGrid()}
+function setView(v){if(Touch.on()&&tab==='mixer'){tab='notes';setTimeout(drawPanel)}view=classic()?'beats':v;drawTop();drawGrid()}
 function chordPicker(s,i,edit){const scale=st.scale||'minor',home=inKey(scale),c=s.ch[i],opt=k=>el('option',{value:k,textContent:chordName(k),selected:k===c});let found=home.includes(c);
  const sel=el('select',{'aria-label':'Chord for bar '+(i+1),onchange:e=>edit(()=>s.ch[i]=e.target.value)},el('optgroup',{label:'Fits the key'},...home.map(opt)));
  for(const q in QUAL){const g=el('optgroup',{label:{maj:'Major',m:'Minor',7:'Seventh',maj7:'Major seventh',m7:'Minor seventh',add9:'Added ninth',m9:'Minor ninth',sus2:'Open (sus2)',sus4:'Open (sus4)',dim:'Tense (dim)',aug:'Tense (aug)'}[q]});for(let p=0;p<12;p++){const pc=(p-st.key+120)%12,k=pc+':'+q;g.append(opt(k));found=found||k===c}sel.append(g)}
@@ -330,20 +330,20 @@ function drawInspect(){const s=sec(),I=$('inspect'),edit=f=>{snap();f();all()};
  I.replaceChildren(el('label',{},el('span',{},'Pattern',info('pattern')),ps),el('label',{},'Name',el('input',{type:'text',maxLength:24,value:pat().name,onchange:e=>edit(()=>pat().name=e.target.value.trim()||'Untitled')})),el('label',{},el('span',{},'Bars',info('bars')),barSel),ch,
   B('Add section',()=>edit(()=>{st.pats.push({name:'New '+(st.pats.length+1),n:{}});st.song.splice(st.sel+1,0,{pat:st.pats.length-1,bars:4,ch:s.ch.slice(),bloom:s.bloom});st.sel++})),
   B('Duplicate',()=>edit(()=>{st.pats.push({...clone(pat()),name:(pat().name+' 2').slice(0,24)});st.song.splice(st.sel+1,0,{...clone(s),pat:st.pats.length-1});st.sel++})),
-  B(classic()?'Move left':'←',()=>move(-1),st.sel===0,'Move section left'),B(classic()?'Move right':'→',()=>move(1),st.sel===st.song.length-1,'Move section right'),B('Delete',()=>removeSection(st.sel),st.song.length<2),info('sections'),classic()?sharedNote():'');
+  B(classic()&&!Touch.on()?'Move left':'←',()=>move(-1),st.sel===0,'Move section left'),B(classic()&&!Touch.on()?'Move right':'→',()=>move(1),st.sel===st.song.length-1,'Move section right'),B('Delete',()=>removeSection(st.sel),st.song.length<2),info('sections'),classic()&&!Touch.on()?sharedNote():'');
 }
 const sharedNote=()=>{const n=st.song.filter(x=>x.pat===sec().pat).length;return n>1?el('span',{cls:'hint',textContent:`"${pat().name}" is used in ${n} sections. Edits change all of them.`}):''};
 function drawGridbar(){const P=pat(),L=patLen(P),pb=pageBars(),seg=(...b)=>el('div',{cls:'seg'},...b);
  const setLen=async n=>{if(n<L&&Object.values(P.n).some(q=>Object.keys(q).some(k=>cut(k)[0]>=n*16))&&!await askDelete(`Make this pattern shorter? Beats after bar ${n} will be deleted.`))return drawGridbar();snap();for(const id in P.n){const q=P.n[id];if(n>L)for(const k of Object.keys(q)){const[s,r]=cut(k);for(let x=s+L*16;x<n*16;x+=L*16)q[stepKey(x,r)]=clone(q[k])}else for(const k of Object.keys(q))if(cut(k)[0]>=n*16)delete q[k]}P.len=n;page=0;drawGrid();drawPanel();keep()};
  // Classic only needs this bar for patterns too long to fit, made in the Studio look.
- const turn=pages()>1?[seg(...Array.from({length:pages()},(_,i)=>el('button',{textContent:pb>1?`Bars ${i*pb+1}–${Math.min(L,i*pb+pb)}`:'Bar '+(i+1),'aria-pressed':i===page,onclick:()=>{follow=false;turnPage(i);drawGridbar()}}))),
+ const go=i=>{follow=false;turnPage(i);drawGridbar()},turn=pages()>1?[Touch.on()&&pages()>2?el('div',{cls:'seg pager',id:'barPager'},el('button',{textContent:'◂','aria-label':'Previous bar',disabled:!page,onclick:()=>go(page-1)}),el('span',{textContent:pb<1?`Bar ${Math.floor(page*pb)+1}, part ${page%(1/pb)+1}`:`Bar ${page+1} of ${L}`}),el('button',{textContent:'▸','aria-label':'Next bar',disabled:page>=pages()-1,onclick:()=>go(page+1)})):seg(...Array.from({length:pages()},(_,i)=>el('button',{textContent:pb>1?`Bars ${i*pb+1}–${Math.min(L,i*pb+pb)}`:pb<1?`Bar ${Math.floor(i*pb)+1}, part ${i%(1/pb)+1}`:'Bar '+(i+1),'aria-pressed':i===page,onclick:()=>{follow=false;turnPage(i);drawGridbar()}}))),
   el('button',{textContent:'Follow','aria-pressed':follow,cls:'tog',title:'Turn the page while the music plays',onclick:()=>{follow=!follow;drawGridbar()}})]:[];
- if(classic())return $('gridbar').replaceChildren(...turn);
+ if(classic()){$('gridbar').replaceChildren(...Touch.tools(),...turn);return Touch.fit()}
  $('gridbar').replaceChildren(seg(...[['beats','Beats'],['song','Song']].map(([v,l])=>el('button',{textContent:l,'aria-pressed':view===v,onclick:()=>setView(v)}))),info('view'),
- ...(view==='song'?[el('span',{cls:'hint',textContent:'Double-click a clip to edit its beats. Right-click to turn that sound off in one section.'})]:[
+ ...(view==='song'?[el('span',{cls:'hint',textContent:Touch.on()?'Tap a clip, then Beats to edit it':'Double-click a clip to edit its beats. Right-click to turn that sound off in one section.'})]:[
   el('label',{},el('span',{},'Pattern length',info('patlen')),el('select',{onchange:e=>setLen(+e.target.value)},...[1,2,4,8].map(n=>el('option',{value:n,textContent:n===1?'1 bar':n+' bars',selected:n===L})))),
   el('label',{},el('span',{},'Square size',info('gridsize')),el('select',{onchange:e=>{st.grid=e.target.value;page=0;drawGrid();drawPanel();keep()}},...Object.keys(GRIDS).map(g=>el('option',{value:g,textContent:g,selected:GRIDS[g]===gridDiv()})))),
-  ...turn,sharedNote()]))}
+  ...Touch.tools(),...turn,Touch.on()?'':sharedNote()]),...(view==='song'?Touch.tools():[]));Touch.fit()}
 let follow=true;
 function turnPage(i){if(i===page)return;page=i;$('grid').querySelector('.head .steps')?.replaceWith(beatNumbers());refreshCells();shown=-1}
 function drawTop(){for(const k of['bpm','swing','vol'])$(k).value=st[k];$('bpmO').textContent=st.bpm;$('swingO').textContent=st.swing+'%';$('volO').textContent=st.vol;$('bloom').value=sec().bloom;$('bloomO').textContent=sec().auto?.bloom?'moving':sec().bloom+'%';

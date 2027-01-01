@@ -51,7 +51,7 @@ $('soundF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
 let mic=null;
 async function openMic(){
  if(!navigator.mediaDevices?.getUserMedia)return toast('This window cannot use a microphone. Open the board in Chrome, or update macOS.');
- let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){return toast(e.name==='NotAllowedError'?'The microphone is blocked. Allow it in System Settings, Privacy & Security, Microphone.':'No microphone was found.')}
+ Touch.session('play-and-record');let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){Touch.session('playback');return toast(e.name==='NotAllowedError'?'The microphone is blocked. Allow it in System Settings, Privacy & Security, Microphone.':'No microphone was found.')}
  await boot();stop();
  const src=ac.createMediaStreamSource(stream),tap=ac.createScriptProcessor(1024,1,1),chunks=[];let on=false,first=0,level=0,from=0,limit=0;
  const bar=el('i',{cls:'level'}),time=el('output',{textContent:'0.0 s'}),along=el('input',{type:'checkbox',checked:true}),go=el('button',{cls:'solid',textContent:'Start recording'}),close=el('button',{textContent:'Cancel'});
@@ -59,7 +59,7 @@ async function openMic(){
  src.connect(tap);tap.connect(ac.destination);
  const d=el('dialog',{cls:'wide'},el('h2',{},'Record your voice'),el('p',{},'Wear headphones, so the microphone hears only you. Recording stops by itself after 2 minutes.'),el('label',{cls:'check'},along,'Play this section while I record, after 4 clicks'),el('div',{cls:'microw'},el('div',{cls:'levelbox'},bar),time),el('div',{cls:'ends'},close,go));
  const draw=()=>{if(!d.isConnected)return;bar.style.width=Math.min(100,level*130)+'%';if(on)time.textContent=ac.currentTime<from?'Ready…':(ac.currentTime-from).toFixed(1)+' s';requestAnimationFrame(draw)};
- const off=()=>{on=false;tap.onaudioprocess=null;src.disconnect();tap.disconnect();stream.getTracks().forEach(t=>t.stop())};
+ const off=()=>{on=false;tap.onaudioprocess=null;src.disconnect();tap.disconnect();stream.getTracks().forEach(t=>t.stop());Touch.session('playback')};
  async function finish(){if(!on)return;off();stop();d.close();if(!chunks.length)return toast('Nothing was recorded. Try again.');
   const n=chunks.length*1024,all=new Float32Array(n);chunks.forEach((c,i)=>all.set(c,i*1024));
   // Skip the count-in, and the time sound takes to get out of the speakers and back in.
@@ -81,7 +81,7 @@ async function editClip(id){
   const len=k.b-k.a,f=k.fit?k.fit*240/st.bpm/len:1;msg.textContent=`${len.toFixed(2)} seconds`+(k.fit?`, played ${Math.abs(1/f-1)<.01?'at its own speed':Math.round(Math.abs(1/f-1)*100)+'% '+(f<1?'faster':'slower')}${f>1.6||f<.6?'. That is a big change, so it may sound rough.':''}`:'')+(k.cuts.length?`, ${k.cuts.length+1} slices`:'');
   document.querySelectorAll('.cliped [data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==='rev'?k.rev:k.norm))}
  const done=()=>{k.cuts=k.cuts.filter(s=>s>k.a+.02&&s<k.b-.02);prepClip(id);all();draw()};
- const at=e=>{const r=cv.getBoundingClientRect();return clamp((e.clientX-r.left)/r.width,0,1)*raw.duration},near=(s,x)=>Math.abs(s-x)<raw.duration*.012;
+ const at=e=>{const r=cv.getBoundingClientRect();return clamp((e.clientX-r.left)/r.width,0,1)*raw.duration},near=(s,x)=>Math.abs(s-x)<raw.duration*Math.max(.012,Touch.near(0)/(cv.clientWidth||720));
  cv.onpointerdown=e=>{const x=at(e),c=k.cuts.findIndex(s=>near(s,x));cv.setPointerCapture(e.pointerId);if(c>=0)hold={c,x,moved:false};else if(near(k.a,x))hold={e:'a'};else if(near(k.b,x))hold={e:'b'};else if(x>k.a&&x<k.b){if(k.cuts.length>=31)return toast('32 slices is the most');k.cuts.push(x);hold={c:k.cuts.length-1,x,moved:true}}draw()};
  cv.onpointermove=e=>{if(!hold)return;const x=at(e);if(hold.e==='a')k.a=Math.min(x,k.b-.05);else if(hold.e==='b')k.b=Math.max(x,k.a+.05);else if(hold.moved||Math.abs(x-hold.x)>raw.duration*.004){hold.moved=true;k.cuts[hold.c]=clamp(x,k.a+.02,k.b-.02)}draw()};
  cv.onpointerup=cv.onpointercancel=()=>{if(!hold)return;if(hold.c!=null&&!hold.moved)k.cuts.splice(hold.c,1);hold=null;done()};
