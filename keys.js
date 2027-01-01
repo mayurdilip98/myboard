@@ -25,7 +25,7 @@ function mark(){
 const cursorCell=()=>{const r=rowNow();if(col>=0)return(note==null?cells[cur]:rolls[r]?.list)?.[col-page*cols()];return note==null?$('grid').querySelector(`.row[data-id="${cur}"] .name`):rolls[r]?.box.parentNode.querySelector('button')};
 function place(){on=true;document.activeElement?.blur();if(col>=0){const p=Math.floor(col/cols());if(p!==page){follow=false;turnPage(p);drawGridbar()}}
  if(from){const keys=beatsIn(...box());picked=keys.size?{kind:'notes',keys}:null}else picked=col<0&&note==null?{kind:'sound',id:cur}:null;
- markPicked();cursorCell()?.scrollIntoView({block:'nearest',inline:'nearest'})}
+ markPicked();Touch.reveal(note);cursorCell()?.scrollIntoView({block:'nearest',inline:'nearest'})}
 function move(dx,dy,extend,far){
  if(inSong()){if(dx)section(dx);if(dy)select(TR[clamp(rowNow()+dy,0,TR.length-1)].id);picked={kind:'clip',i:st.sel,id:cur};markPicked();return $('grid').querySelector(`.row[data-id="${cur}"]`)?.scrollIntoView({block:'nearest'})}
  if(col==null){col=0;return place()}
@@ -84,7 +84,7 @@ function boardKeys(){
  S('BracketLeft','Speed −',()=>nudge('bpm',-1,'Speed'),again);S('BracketRight','Speed +',()=>nudge('bpm',1,'Speed'),again);
  S('Comma','Move ←',()=>click('inspect','[aria-label="Move section left"]'),{say:'Move section left'});S('Period','Move →',()=>click('inspect','[aria-label="Move section right"]'),{say:'Move section right'});
  S('KeyN','New section',()=>click('inspect','[aria-label="Add section"]'));S('KeyD','Duplicate',()=>click('inspect','[aria-label="Duplicate"]'),{say:'Duplicate section'});
- S('KeyA','Add sound',()=>$('addSound').click());S('KeyS','Settings',openSettings);S('KeyE','Export',()=>$('export').click());S('KeyF','Save file',()=>$('save').click());S('KeyT','Template',()=>$('asTemplate').click(),{say:'Save as template'});
+ S('KeyA','Add sound',()=>$('addSound').click());S('KeyS','Settings',openSettings);S('KeyE','Export',()=>$('export').click());S('KeyF','Download',()=>$('save').click());S('KeyT','Template',()=>$('asTemplate').click(),{say:'Save as template'});
  S('KeyH','All boards',goHome);S('Slash','Guide',openGuide);
  if(!old){P('KeyT','Next tab',()=>{const b=[...$('panel').querySelectorAll('.ph>.seg button:not(.i)')],i=b.findIndex(x=>x.getAttribute('aria-pressed')==='true');b[(i+1)%b.length]?.click()});P('KeyO',sec().off?.includes(cur)?'On here':'Off here',()=>sectionOff(sec(),cur),{say:'Turn this sound off or on in this section'});
   S('KeyB',view==='song'?'Beats view':'Song view',()=>setView(view==='song'?'beats':'song'));S('KeyM','Mixer',()=>{tab=tab==='mixer'?'notes':'mixer';drawPanel()});S('KeyV','Voice',()=>$('micSound').click(),{say:'Record your voice'});S('KeyY','Add synth',()=>$('addSynth').click())}
@@ -156,7 +156,7 @@ function draw(){if($('kbd').hidden||!status)return;const shift=shiftOn||latch,m=
  for(const code in parts){const p=parts[code],a=shift&&m.shift[code]||m.plain[code],text=a?a.label:(!h||code==='Tab')&&FIXED[code]||'',was=[text,a?.c,a?.on,a?.say].join('|');if(p.was!==was){p.was=was;p.l.textContent=text;p.b.disabled=!a;p.b.classList.toggle('on',!!a?.on);p.b.classList.toggle('tint',!!a?.c);p.b.style.setProperty('--c',a?.c||'');p.b.title=a?.say||text;p.b.setAttribute('aria-label',(CAPS[code]||code)+(a?': '+(a.say||text):''))}p.b.classList.toggle('down',lit.has(code))}
  shifts.forEach(b=>{b.classList.toggle('down',shift);b.lastChild.textContent=h?'':'More keys'});modes.hidden=h;[...modes.children].forEach((b,i)=>b.setAttribute('aria-pressed',!!i===shift));
  const say=h?'Arrow keys choose a board, Return opens it.':(L?`${CAPS.KeyA} to ${CAPS.KeyL} play ${L.name}${oct&&hasOct(L)?', '+octText().toLowerCase():''}.`:'')+(spot()||' Arrow keys move around the squares.');if(status.textContent!==say)status.textContent=say}
-function show(v){if(v&&!status)build();$('kbd').hidden=!v;document.body.classList.toggle('kb',v);$('keysBtn').setAttribute('aria-pressed',v);if(v)draw()}
+function show(v){if(v&&!status)build();$('kbd').hidden=!v;document.body.classList.toggle('kb',v);$('keysBtn').setAttribute('aria-pressed',v);if(v)draw();Touch.fit()}
 function toggle(v=$('kbd').hidden){show(v);savePrefs({keys:v});if(!v)toast('Keyboard hidden. The keys still work. Press / to show it')}
 $('keysBtn').onclick=()=>toggle();
 // The mouse changes things too, so look again a few times a second.

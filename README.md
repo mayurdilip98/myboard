@@ -7,7 +7,7 @@ A studio for making your own music, built from the sounds of two original organi
 - **App:** Music Board in Applications, or the Music Board shortcut on the Desktop.
 - **In a browser:** open `index.html`.
 
-The app and the browser version remember their work separately. To move music between them, press **Save file** in one and **Open a file** in the other.
+The app and the browser version remember their work separately. To move music between them, press **Download a copy** in one and **Open a file** in the other.
 
 ## What was made, in order
 
@@ -55,7 +55,7 @@ Everything here works in the **Studio** look. **Classic** leaves out the timelin
 | Plug in a music keyboard | **MIDI keyboard**, in Chrome or Edge only |
 | Get a random idea | **Surprise me** changes only the selected sound |
 | Make a music file | **Export**: one WAV, or each sound in its own file |
-| Keep a backup | **Save file**, and later **Open a file** |
+| Keep a backup | **Download a copy**, and later **Open a file** |
 
 Boards save themselves. In the app they are files in `~/Library/Application Support/Music Board/boards/`. The single board from before version 2 becomes "My first board", and its old `autosave.json` is left in place.
 
@@ -85,7 +85,7 @@ The picture of a laptop keyboard at the bottom shows what each key does for the 
 | [ and ] | Bloom down or up. With Shift, speed |
 | , and . | Previous or next section. With Shift, move the section |
 | Shift and D, N | Duplicate the section, add a new one |
-| Shift and A, S, E, F, T, H | Add a sound, Settings, Export, Save file, Save as template, back to all boards |
+| Shift and A, S, E, F, T, H | Add a sound, Settings, Export, Download a copy, Save as template, back to all boards |
 | Cmd Z, Shift Cmd Z | Undo, redo |
 | ? | The guide, with the full list |
 | Studio only | C click, T next tab, O turn the sound off in this section. With Shift: M mixer, B Song view, V voice, Y synth |
@@ -143,3 +143,13 @@ To remove the app, drag it from Applications to the Trash and delete the Desktop
 - **Checked by measurement:** old boards sound the same as before, apart from tiny echo timing differences that the old board also had. Fitting a clip keeps its pitch. Separate files add up to the full mix before its limiter. Takes line up with the beat within about 5 thousandths of a second when the board's own sound is fed back in. Saving, templates, old files, undo and redo also work.
 - **Not checked:** a real microphone, a real MIDI keyboard, and how it sounds to a person. The mix was balanced by numbers, so trust your ears over the defaults.
 - The Bloom template is a close rebuild of the bloom track, not an exact copy.
+
+## On an iPad
+
+Open the web page in Safari. The large layout turns on by itself: everything you tap is at least 45 by 45, the board fits the screen without scrolling, and fingers never zoom it. You can turn it on or off in Settings, **Large controls for touch**.
+
+- Tap a square to add a beat, or drag sideways to paint.
+- The arrow buttons turn to more sounds, notes and bars. Swiping up or down over the squares does the same.
+- **Add**, **Soft**, **Long** and **Select** set what a tap does. **Delete** removes what you tapped last.
+- **Explain**, then tap anything, tells you what it does.
+- For more room, use Share, then **Add to Home Screen**, and open it from there. Boards made in Safari may not show up there, so use **Download a copy** and **Open a file** to move them.
