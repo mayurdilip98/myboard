@@ -1,6 +1,6 @@
 'use strict';
 // The board itself: sounds, audio engine, timing and the main screen.
-// Load order: samples, help, theory, app, clips (voice and sound editing), library (ready-made sounds), studio (panel, mixer, MIDI, export), home (boards and saving).
+// Load order: samples, help, theory, app, clips (voice and sound editing), library (ready-made sounds), studio (panel, mixer, MIDI, export), look (settings), keys (the laptop keyboard), home (boards and saving).
 // When running as the Mac app, files and saving go through the app instead of the browser.
 const native=window.webkit?.messageHandlers?.native;
 const $=id=>document.getElementById(id),clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -219,7 +219,7 @@ async function jam(t,row=0,v=1,held=false){
  await boot();if(!trackOf(t.id))return;const canHold=held&&(t.len||t.kind==='synth'),from=ac.currentTime;eng.tap=canHold?[]:null;
  trigger(eng,t,row,v,from,playing?nowChord:sec().ch[0],canHold?64:0);const ends=eng.tap||[];eng.tap=null;let n,k;
  if(recording&&playing){const heard=from-(ac.outputLatency||0),q=queue.reduce((a,b)=>!a||Math.abs(b.t-heard)<Math.abs(a.t-heard)?b:a,null);
-  if(q&&q.t-heard<S16()*2){snap();const P=st.pats[st.song[q.i].pat],d=gridDiv(),L=patLen(P)*16,s=(Math.round((q.step+(heard-q.t)/S16())/d)*d+L)%L;n=P.n[t.id]=P.n[t.id]||{};k=stepKey(s,row);n[k]=v;refreshCells();keep()}}
+  if(q&&q.t-heard<S16()*2){snap();const P=st.pats[st.song[q.i].pat],d=gridDiv(),L=patLen(P)*16,s=(Math.round((q.step+(heard-q.t)/S16())/d)*d+L)%L;n=P.n[t.id]=P.n[t.id]||{};k=stepKey(s,row);n[k]=v;if(t.id===cur&&rolls.length&&exact(row)!=null&&!rolls.some(R=>R.row.toks.includes(row)))drawPanel();else refreshCells();keep()}}
  return()=>{ends.forEach(f=>f());if(n&&canHold&&n[k]!=null){n[k]=pack(v,clamp(Math.round((ac.currentTime-from)/S16()*2)/2,.5,32));refreshCells();keep()}}}
 // ---------- the grid ----------
 const GRIDS={'1/16':1,'1/32':.5,'Triplets':4/3,'Fast triplets':2/3};
@@ -249,7 +249,7 @@ addEventListener('pointerup',()=>drag=null);addEventListener('pointercancel',()=
 let picked=null;
 const pick=p=>{picked=p;markPicked()};
 function markPicked(){
- document.querySelectorAll('.picked').forEach(e=>e.classList.remove('picked'));const p=picked;if(!p)return;const on=e=>e?.classList.add('picked'),row=id=>$('grid').querySelector(`.row[data-id="${id}"]`);
+ document.querySelectorAll('.picked').forEach(e=>e.classList.remove('picked'));Keys.mark();const p=picked;if(!p)return;const on=e=>e?.classList.add('picked'),row=id=>$('grid').querySelector(`.row[data-id="${id}"]`);
  if(p.kind==='sound')on(row(p.id)?.querySelector('.name'));else if(p.kind==='section')on($('cards')?.children[p.i]);else if(p.kind==='clip')on(row(p.id)?.querySelector('.clips')?.children[p.i]);
  else if(p.kind==='notes')document.querySelectorAll('.steps i.on').forEach(c=>{if(c.parentNode._keys?.(+c.dataset.s).some(k=>p.keys.has(k)))on(c)})}
 // Cmd-drag or Option-drag over the squares selects the beats inside the box.
@@ -268,9 +268,9 @@ async function removeSection(i){const s=st.song[i];if(!s)return;if(st.song.lengt
  if(!await askDelete(`Delete the section "${st.pats[s.pat].name}"?`))return;snap();st.song.splice(i,1);if(st.sel>=i)st.sel=Math.max(0,st.sel-1);picked=null;all()}
 async function clearNotes(id,i){const s=st.song[i],P=st.pats[s.pat],n=Object.keys(P.n[id]||{}).length,uses=st.song.filter(x=>x.pat===s.pat).length;if(!n)return toast('There are no beats here to delete');
  if(!await askDelete(`Delete all ${trackOf(id).name} beats in "${P.name}"?`+(uses>1?` This changes all ${uses} sections that use it.`:'')))return;snap();delete P.n[id];picked=null;all()}
-async function deletePicked(){const p=picked;if(!p)return toast('Click what you want to delete first, then press Delete');
+async function deletePicked(){const none='Choose a beat, sound or section first, then press Delete',p=picked||Keys.beat();if(!p)return toast(none);
  if(p.kind==='sound')return removeSound(p.id);if(p.kind==='section')return removeSection(p.i);if(p.kind==='clip')return clearNotes(p.id,p.i);if(p.kind==='point')return p.remove();
- const P=pat(),list=[...p.keys].map(k=>{const i=k.indexOf('|');return[k.slice(0,i),k.slice(i+1)]}).filter(([id,k])=>P.n[id]?.[k]!=null);if(!list.length){picked=null;return toast('Click what you want to delete first, then press Delete')}
+ const P=pat(),list=[...p.keys].map(k=>{const i=k.indexOf('|');return[k.slice(0,i),k.slice(i+1)]}).filter(([id,k])=>P.n[id]?.[k]!=null);if(!list.length){picked=null;return toast(none)}
  if(!await askDelete(list.length>1?`Delete these ${list.length} beats?`:`Delete this ${trackOf(list[0][0]).name} beat?`))return;snap();for(const[id,k]of list)delete P.n[id][k];picked=null;refreshCells();keep()}
 // ---------- drawing the main screen ----------
 // Two looks share this code. Classic is the first version: fewer controls and four colors, one per family of sounds.
@@ -381,10 +381,6 @@ let refit;for(const k of['bpm','swing','vol']){$(k).onpointerdown=snap;$(k).onin
 $('key').onchange=e=>{snap();st.key=+e.target.value;all()};
 $('scale').onchange=e=>{snap();const a=inKey(st.scale||'minor'),b=inKey(e.target.value);for(const s of st.song)s.ch=s.ch.map(c=>a.includes(c)?b[a.indexOf(c)]:c);st.scale=e.target.value;all()};
 $('undo').onclick=()=>travel(undo,redo);$('redo').onclick=()=>travel(redo,undo);
-addEventListener('keydown',e=>{if(document.body.classList.contains('athome')||e.target.matches('input[type=text]')||document.querySelector('dialog'))return;const k=e.key.toLowerCase();if((e.metaKey||e.ctrlKey)&&k==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click();return}if(e.metaKey||e.ctrlKey||e.altKey||e.target.matches('select'))return;
- if(k===' '){e.preventDefault();if(!e.repeat)$('play').click();return}if(e.repeat)return;if(k==='backspace'||k==='delete'){e.preventDefault();return deletePicked()}if(k==='escape'){picked=null;return markPicked()}if(k==='r')return $('rec').click();if(k==='c'&&!classic())return $('metro').click();
- const d='1234567890'.indexOf(k);if(d>=0)return TR[d]&&jam(TR[d]);const a='asdfghjkl;'.indexOf(k);if(a>=0){let t=trackOf(cur);if(!t.rows)t=trackOf('handpan')||TR.find(x=>x.rows);if(t&&a<t.rows.length){lastRow[t.id]=a;jam(t,a,1,true).then(f=>held[k]?.up?f?.():held[k]={f});held[k]={}}}});
-const held={};addEventListener('keyup',e=>{const k=e.key.toLowerCase(),h=held[k];if(h){if(h.f){h.f();delete held[k]}else h.up=true}if(e.key===' '&&e.target.matches('button'))e.preventDefault()});
 // Small question boxes. ask → true or false, askName → text or null.
 const ask=(text,yes,ready)=>new Promise(r=>{const d=el('dialog',{},el('p',{textContent:text}),el('div',{},el('button',{textContent:'Cancel',onclick:()=>d.close()}),el('button',{cls:'solid',textContent:yes,onclick:()=>d.close('yes')})));d.onclose=()=>{r(d.returnValue==='yes');d.remove()};document.body.append(d);d.showModal();if(ready)d.querySelector('.solid').focus()});
-const askName=(text,value,yes)=>new Promise(r=>{const i=el('input',{type:'text',maxLength:40,value,'aria-label':text}),d=el('dialog',{},el('p',{textContent:text}),i,el('div',{},el('button',{textContent:'Cancel',onclick:()=>d.close()}),el('button',{cls:'solid',textContent:yes,onclick:()=>d.close('yes')})));i.onkeydown=e=>{if(e.key==='Enter')d.close('yes')};d.onclose=()=>{r(d.returnValue==='yes'&&i.value.trim()?i.value.trim():null);d.remove()};document.body.append(d);d.showModal();i.select()});
+const askName=(text,value,yes)=>new Promise(r=>{const i=el('input',{type:'text',maxLength:40,value,'aria-label':text}),d=el('dialog',{},el('p',{textContent:text}),i,el('div',{},el('button',{textContent:'Cancel',onclick:()=>d.close()}),el('button',{cls:'solid',textContent:yes,onclick:()=>d.close('yes')})));i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();d.close('yes')}};d.onclose=()=>{r(d.returnValue==='yes'&&i.value.trim()?i.value.trim():null);d.remove()};document.body.append(d);d.showModal();i.select()});

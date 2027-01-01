@@ -21,7 +21,7 @@ async function writeBoard(id,name,s,sounds,kind='boards'){await inLine(async()=>
 async function flush(){clearTimeout(saveT);if(!open||!dirty)return;dirty=false;const sounds=customChanged?custom:null;customChanged=false;
  try{await writeBoard(open.id,open.name,clone(st),sounds);if(!dirty)$('saved').textContent='Saved'}catch(e){console.error(e);dirty=true;if(sounds)customChanged=true;toast('This board could not be saved here. Use Save file to keep a copy.')}}
 addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>document.hidden&&flush());
-function show(id,name,s,sounds){stop();open={id,name};st=s;custom=sounds||[];customChanged=false;undo=[];redo=[];picked=null;for(const k in attic)delete attic[k];page=0;cur='handpan';tab='notes';view='beats';for(const k in CLIP)delete CLIP[k];recording=false;$('rec').setAttribute('aria-pressed',false);
+function show(id,name,s,sounds){stop();open={id,name};st=s;custom=sounds||[];customChanged=false;undo=[];redo=[];picked=null;Keys.reset();for(const k in attic)delete attic[k];page=0;cur='handpan';tab='notes';view='beats';for(const k in CLIP)delete CLIP[k];recording=false;$('rec').setAttribute('aria-pressed',false);
  document.body.classList.remove('athome');$('boardName').value=name;document.title=name+' · Music Board';buttons();
  const ready=ac?Promise.all(custom.map(decodeCustom)):Promise.resolve();return ready.then(()=>{all();$('saved').textContent='';$('grid').parentNode.scrollTop=0})}
 async function openBoard(id){const e=(await readIndex()).boards.find(b=>b.id===id),s=await store.get('b-'+id),a=await store.get('a-'+id);if(!e||!valid({st:s}))return toast('That board could not be read');await show(id,e.name,s,a)}
@@ -43,17 +43,16 @@ async function drawHome(){const x=await inLine(readIndex),H=$('home'),B=(l,f,t)=
  const start=make=>async e=>{e.currentTarget.disabled=true;try{await make()}catch(x){console.error(x);toast('Could not make that board')}};
  const card=(name,text,pic,go,...more)=>el('article',{cls:'boardcard'},el('button',{cls:'face',onclick:go},pic,el('b',{textContent:name}),el('span',{textContent:text})),more.length?el('div',{cls:'acts'},...more):'');
  const boards=x.boards.slice().sort((a,b)=>b.updated-a.updated);
- H.replaceChildren(el('div',{cls:'hometop'},el('h1',{},'Music Board'),el('span',{cls:'push'}),B('Open a file',()=>native?native.postMessage({type:'open',kind:'project'}):$('openF').click()),B('Settings',openSettings),B('Help',openGuide)),
+ H.replaceChildren(el('div',{cls:'hometop'},el('h1',{},'Music Board'),el('span',{cls:'push'}),B('Open a file',()=>native?native.postMessage({type:'open',kind:'project'}):$('openF').click()),B('Keyboard',()=>Keys.toggle(),'Show or hide the laptop keyboard (/)'),B('Settings',openSettings),B('Help',openGuide)),
   el('h2',{},'Your boards'),el('div',{cls:'shelf'},el('button',{cls:'newboard',onclick:start(()=>createBoard('New board',blank()))},el('b',{},'+'),'New board'),
    ...boards.map(b=>card(b.name,`${b.bpm} BPM, ${b.key}. ${when(b.updated)}`,picture(b.secs),()=>openBoard(b.id),B('Rename',rename('boards',b)),B('Copy',copy(b,'boards',(b.name+' copy').slice(0,40)),'Make a copy of this board'),B('Template',copy(b,'templates'),'Save as a template'),B('Delete',remove('boards',b))))),
   el('h2',{},'Start from a template'),el('div',{cls:'shelf'},
    ...x.templates.map(b=>card(b.name,`Yours. ${b.bpm} BPM, ${b.key}`,picture(b.secs),start(async()=>createBoard(b.name,await store.get('b-'+b.id),await store.get('a-'+b.id))),B('Rename',rename('templates',b)),B('Delete',remove('templates',b)))),
    ...BUILTIN.map(b=>{const s=b.make();return card(b.name,b.text,picture(about('','',s).secs),start(()=>createBoard(b.id==='t-blank'?'New board':b.name,b.make())))})));
 }
-// On the homepage, Delete works on the outlined board: the last one pointed at or reached with Tab.
+// On the homepage, keys such as Delete work on the outlined board: the last one pointed at or reached with the arrow keys.
 let aimed=null;const aim=e=>{const c=e.target.closest?.('.boardcard')||null;if(c===aimed)return;aimed?.classList.remove('aimed');aimed=c;c?.classList.add('aimed')};
 $('home').addEventListener('pointermove',aim);$('home').addEventListener('focusin',aim);
-addEventListener('keydown',e=>{if(!document.body.classList.contains('athome')||e.repeat||e.metaKey||e.ctrlKey||!['Backspace','Delete'].includes(e.key)||document.querySelector('dialog'))return;const c=aimed?.isConnected?aimed:null;if(!c)return toast('Point at a board first, then press Delete');e.preventDefault();const b=[...c.querySelectorAll('.acts button')].find(b=>b.textContent==='Delete');b?b.click():toast('The built-in templates stay, so you always have a place to start')});
 async function goHome(){stop();await flush();open=null;document.body.classList.add('athome');document.title='Music Board';await drawHome()}
 $('goHome').onclick=goHome;
 $('boardName').onchange=e=>{const n=e.target.value.trim()||'Untitled';e.target.value=open.name=n;document.title=n+' · Music Board';keep()};$('boardName').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
