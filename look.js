@@ -4,10 +4,10 @@
 const LOOKS={classic:['Classic','The original green board. Simple, with just the main controls.'],studio:['Studio','Every tool: timeline, mixer, effects, synths, voice recording and movement.']};
 const lookNow=()=>classic()?'classic':'studio';
 function useLook(k){document.body.classList.toggle('classic',k!=='studio');view='beats';tab='notes';page=0;shown=-1;
- if(classic()&&metro)$('metro').click();
+ if(classic()&&metro)$('metro').click();Pad.sync();
  if(document.body.classList.contains('athome'))return drawHome();drag=null;picked=null;all()}
 let prefs={};const savePrefs=async p=>{Object.assign(prefs,p);try{await store.put('settings',prefs)}catch(e){console.error(e);toast('This choice could not be saved')}};
-async function loadLook(){try{prefs=await store.get('settings')||{}}catch(e){console.error(e)}document.body.classList.toggle('classic',prefs.look!=='studio');Touch.use(prefs.touch??Touch.device);Keys.show(prefs.keys??!Touch.on())}
+async function loadLook(){try{prefs=await store.get('settings')||{}}catch(e){console.error(e)}document.body.classList.toggle('classic',prefs.look!=='studio');Touch.use(prefs.touch??Touch.device);Pad.sync();Keys.show(prefs.keys??!Touch.on())}
 const MINI=[['drum',[1,0,1,0,1,0,1,0]],['rare',[0,1,0,0,0,1,0,0]],['note',[0,0,1,0,1,0,0,1]],['chord',[1,0,0,0,1,0,0,0]]];
 function openSettings(){if(document.querySelector('dialog'))return;
  const row=el('div',{cls:'looks',role:'group','aria-label':'Look'}),draw=()=>row.replaceChildren(...Object.entries(LOOKS).map(([k,[name,text]])=>el('button',{cls:'lookcard','aria-pressed':k===lookNow(),onclick:async()=>{if(k===lookNow())return;await useLook(k);draw();row.querySelector('[aria-pressed=true]').focus();savePrefs({look:k})}},

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Music Board"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#12211f"><link rel="apple-touch-icon" href="icon.png">
-<title>Music Board</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="classic.css"><link rel="stylesheet" href="keys.css"><link rel="stylesheet" href="touch.css"></head><body class="athome classic">
+<title>Music Board</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="classic.css"><link rel="stylesheet" href="keys.css"><link rel="stylesheet" href="touch.css"><link rel="stylesheet" href="pad.css"></head><body class="athome classic">
 <section id="home" aria-label="Your music boards"></section>
 <header>
   <div class="bar file">
@@ -10,7 +10,7 @@
     <span class="push"></span>
     <button id="midi" aria-pressed="false" data-i="midi" data-at="after">MIDI keyboard</button>
     <button id="undo" title="Undo (Cmd Z)">Undo</button><button id="redo" title="Redo (Shift Cmd Z)">Redo</button>
-    <button id="asTemplate">Save as template</button><button id="save" title="Your board is already saved by itself. This makes a file to keep or move to another device">Download a copy</button><button id="export" class="solid">Export</button><span data-i="file"></span>
+    <button id="asTemplate">Save as template</button><button id="save" title="Your board is already saved by itself. This makes a file to keep or move to another device">Download a copy</button><button id="export" class="solid">Export</button><span data-i="file"></span><button id="mixTop" title="Mix two songs together">Mix</button>
     <button id="keysBtn" aria-pressed="false" title="Show or hide the laptop keyboard (/)">Keyboard</button><button id="settings" title="Choose how the board looks">Settings</button><button id="explain" aria-pressed="false" title="Show what each control does">Explain</button><button id="help" title="Open the guide (?)">Help</button>
   </div>
   <div class="bar transport">
@@ -41,4 +41,4 @@
 <section id="kbd" aria-label="Laptop keyboard" hidden></section>
 <div id="toast" role="status"></div>
 <input type="file" id="openF" accept=".json" hidden><input type="file" id="soundF" accept="audio/*" hidden>
-<script src="samples.js"></script><script src="help.js"></script><script src="theory.js"></script><script src="touch.js"></script><script src="app.js"></script><script src="clips.js"></script><script src="library.js"></script><script src="studio.js"></script><script src="look.js"></script><script src="keys.js"></script><script src="home.js"></script></body></html>
+<script src="samples.js"></script><script src="help.js"></script><script src="theory.js"></script><script src="touch.js"></script><script src="app.js"></script><script src="clips.js"></script><script src="library.js"></script><script src="studio.js"></script><script src="look.js"></script><script src="pad.js"></script><script src="mix.js"></script><script src="keys.js"></script><script src="home.js"></script></body></html>

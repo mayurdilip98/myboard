@@ -15,6 +15,13 @@ const metal=(fs,o=fs.map(()=>osc(squ)))=>()=>{let x=0;fs.forEach((f,i)=>x+=o[i](
 const KEYS4=[62,69,76,83],PENTA=[62,65,67,69,72,74,77,79,81,84];
 // one: a single hit. keys: a playable instrument, made at a few pitches. g: level on the board.
 const LIB={
+ 'Textures':{
+  grunge:{name:'Grungy glass',g:.34,about:'A cracked, gritty clink with a rough tail.',one:()=>bake(1.1,n=>{const o=[1873,2791,3917,5233,6871].map((f,i)=>[osc(),f,1/(i*.5+1),5+i*3]),f=filt(),h=filt();let e=0;return t=>{if(n()>.992+.007*Math.min(1,t*2.5))e=.5+.5*Math.abs(n());e*=.985;const ring=o.reduce((x,[s,q,a,d])=>x+s(q*(1-.01*t))*a*fall(t,d),0);return h.go(Math.tanh(3.4*(ring*.5+f.go(n(),3600,.5).band*(.9*fall(t,26)+.5*e*fall(t,3)))),900).high}})},
+  bottle:{name:'Beer bottle',g:.42,about:'A hollow bottle knock with a low ring.',one:()=>bake(.8,n=>{const a=osc(),b=osc(),c=osc(),d=osc(),f=filt();return t=>.75*a(392)*fall(t,8)*Math.min(1,t*400)+.55*b(1318)*fall(t,16)+.35*c(2955)*fall(t,24)+.18*d(4710)*fall(t,34)+.3*f.go(n(),410,.9).band*fall(t,7)+.25*n()*fall(t,420)})},
+  wood:{name:'Wood',g:.5,about:'A dry, woody thud, like a knock on a door.',one:()=>bake(.3,n=>{const a=osc(),b=osc(),c=osc(tri),f=filt();return t=>a(168+40*fall(t,70))*fall(t,20)+.6*b(341)*fall(t,30)+.3*c(742)*fall(t,62)+.5*f.go(n(),900,.4).band*fall(t,110)})},
+  air:{name:'Air',g:.3,about:'A soft breath that fades in and out.',one:()=>bake(1.8,n=>{const f=filt(),h=filt();return t=>h.go(f.go(n(),1500+1400*Math.sin(Math.PI*t/1.8),.35).band,350).high*Math.sin(Math.PI*t/1.8)**2})},
+  fire:{name:'Fire',g:.36,about:'Crackles over a low, warm rumble. Lasts about 4 seconds.',one:()=>bake(4,n=>{const f=filt(),g=filt();let e=0,p=0;return t=>{if(n()>.9988)p=e=.35+.65*Math.abs(n());e*=p>.8?.994:.975;const edge=Math.min(1,t*3)*Math.min(1,(4-t)*1.5);return(1.5*f.go(n(),150+50*Math.sin(t*5.3)).low+1.5*g.go(n()*e,2600,.3).band)*edge}})},
+  glitch:{name:'Glitch',g:.26,about:'A broken, stuttering digital burst.',one:()=>bake(.5,n=>{const a=osc(squ),F=[220,1760,440,3520,110,880,2640,660],c=[...Array(16)].map(()=>[F[Math.floor(Math.abs(n())*7.99)],Math.abs(n())>.22,Math.abs(n())>.62]);let held=0,k=0;return t=>{const[f,live,dust]=c[Math.min(15,Math.floor(t/.03125))];if(k++%(dust?9:5)===0)held=dust?n():a(f*5);return live?Math.round(held*4)/4*fall(t%.03125,18):0}})}},
  'Drums':{
   deepkick:{name:'Deep kick',g:.62,about:'A long, round kick with a lot of low end.',one:()=>bake(.9,()=>{const o=osc();return t=>Math.tanh(1.6*o(44+95*fall(t,32))*fall(t,4.6))+.25*fall(t,400)})},
   hardkick:{name:'Hard kick',g:.55,about:'Short and punchy, for fast music.',one:()=>bake(.4,n=>{const o=osc();return t=>Math.tanh(3.2*o(52+240*fall(t,46))*fall(t,10))+.3*n()*fall(t,260)})},
@@ -53,7 +60,7 @@ const LIB={
   bubble:{name:'Bubble',g:.4,about:'A small rising pop.',one:()=>bake(.16,()=>{const a=osc();return t=>a(330+2400*t*(1+t*16))*fall(t,24)*Math.min(1,t*300)})},
   wind:{name:'Wind',g:.3,about:'A slow breath of air, about 5 seconds.',one:()=>bake(5,n=>{const f=filt();return t=>f.go(n(),420+380*Math.sin(t*1.7)+160*Math.sin(t*4.1),.78).band*Math.sin(Math.PI*t/5)})},
   siren:{name:'Dub siren',g:.18,about:'A wobbling call with lots of echo.',dly:.5,one:()=>bake(1,()=>{const a=osc(squ),f=filt();return t=>f.go(a(620+230*Math.sin(TAU*6*t)),2200).low*Math.min(1,t*80)*fall(t,1.6)})}}};
-const LIBCOL={'Drums':'#ff8a65','Percussion':'#f7d154','Instruments':'#6fdcf0','Effects':'#d98af0'},inLib={};
+const LIBCOL={'Textures':'#f2a5c8','Drums':'#ff8a65','Percussion':'#f7d154','Instruments':'#6fdcf0','Effects':'#d98af0'},inLib={};
 for(const[group,set]of Object.entries(LIB))for(const[k,s]of Object.entries(set)){inLib[k]={...s,group};ABOUT['lib-'+k]=s.about}
 const known=k=>typeof k==='string'&&Object.hasOwn(inLib,k);
 // Makes the audio the first time a sound is used.
@@ -62,19 +69,19 @@ function readyLib(k){const id='lib-'+k;if(BUF[id])return;const s=inLib[k],set={}
 function libTrack(a){readyLib(a.lib);const s=inLib[a.lib];return{id:a.id,name:a.name,col:LIBCOL[s.group],kind:s.keys?'scale':'hit',g:s.g,pan:0,rev:s.keys?.3:s.group==='Effects'?.25:.12,dly:s.dly??(s.keys?.15:0),smp:'lib-'+a.lib,lib:a.lib,...(s.keys?{rows:PENTA}:{}),...(s.len?{len:s.len}:{})}}
 // ---------- the popup ----------
 function openLibrary(){
- snapOnce=false;let group='Drums',ringing=null;
+ snapOnce=false;let group='Textures',ringing=null;
  const shelf=el('div',{cls:'libgrid'}),tabs=el('div',{cls:'seg'}),hush=()=>{if(ringing)try{ringing.stop()}catch(e){}ringing=null};
  const hear=async k=>{await boot();hush();readyLib(k);const s=inLib[k],b=BUF['lib-'+k],z=b[s.keys?69:0],n=ac.createBufferSource(),v=ac.createGain();n.buffer=z.b;n.playbackRate.value=s.keys?2**((st.key+5)/12):1;v.gain.value=s.g;n.connect(v);v.connect(eng.vol);n.start();ringing=n};
- const back=t=>{if(!snapOnce){snap();snapOnce=true}st.gone=st.gone.filter(x=>x!==t.id);if(!st.gone.length)delete st.gone;cur=t.id;tab='notes';all();hearOld(t);draw()};
+ const back=t=>{if(!snapOnce){snap();snapOnce=true}st.gone=st.gone.filter(x=>x!==t.id);if(!st.gone.length)delete st.gone;cur=t.id;tab='notes';all();Touch.reveal();hearOld(t);draw()};
  const hearOld=async t=>{await boot();hush();const B=BUF[t.smp||t.id],k=Object.keys(B).reduce((a,b)=>Math.abs(b-69)<Math.abs(a-69)?b:a),n=ac.createBufferSource(),v=ac.createGain();n.buffer=B[k].b;v.gain.value=t.g*B[k].pk;n.connect(v);v.connect(eng.vol);n.start();ringing=n};
  const count=k=>(st.added||[]).filter(a=>a.lib===k).length;
- const add=k=>{if(!snapOnce){snap();snapOnce=true}const n=count(k),a={id:'ad'+newId(),name:inLib[k].name+(n?' '+(n+1):''),lib:k};(st.added=st.added||[]).push(a);cur=a.id;tab='notes';all();hear(k);draw()};
+ const add=k=>{if(!snapOnce){snap();snapOnce=true}const n=count(k),a={id:'ad'+newId(),name:inLib[k].name+(n?' '+(n+1):''),lib:k};(st.added=st.added||[]).push(a);cur=a.id;tab='notes';all();Touch.reveal();hear(k);draw()};
  // Redrawing keeps the focus in the same place, for anyone using the keys.
  const draw=()=>{const at=[tabs,shelf].map(b=>[...b.querySelectorAll('button')].indexOf(document.activeElement));fill();[tabs,shelf].forEach((b,i)=>at[i]>=0&&b.querySelectorAll('button')[at[i]]?.focus())};
  const fill=()=>{tabs.replaceChildren(...[...Object.keys(LIB),'Originals'].map(g=>el('button',{textContent:g,'aria-pressed':g===group,onclick:()=>{group=g;draw();shelf.scrollTop=0}})));
   if(group==='Originals')return shelf.replaceChildren(...BASE.map(t=>{const off=st.gone?.includes(t.id);return el('div',{cls:'libcard',style:'--c:'+tint(t)},el('button',{cls:'hear',title:'Hear '+t.name,onclick:()=>hearOld(t)},el('b',{textContent:t.name}),el('span',{textContent:ABOUT[t.id]})),off?el('button',{cls:'plus',textContent:'Add','aria-label':'Put back '+t.name,onclick:()=>back(t)}):el('small',{textContent:'On your board'}))}));
   shelf.replaceChildren(...Object.entries(LIB[group]).map(([k,s])=>{const n=count(k);return el('div',{cls:'libcard',style:'--c:'+tint({lib:k,col:LIBCOL[group]})},el('button',{cls:'hear',title:'Hear '+s.name,'aria-label':'Hear '+s.name,onclick:()=>hear(k)},el('b',{textContent:s.name}),el('span',{textContent:s.about})),el('button',{cls:'plus',textContent:n?'Add again':'Add','aria-label':(n?'Add another ':'Add ')+s.name,onclick:()=>add(k)}),n?el('small',{textContent:n>1?`On your board ×${n}`:'On your board'}):'')}))};
- const d=el('dialog',{cls:'wide library'},el('h2',{},'Add a sound'),el('p',{},'Click a sound to hear it. Add as many as you like. With keys: arrows move, Return presses.'),tabs,shelf,
+ const d=el('dialog',{cls:'wide library'},el('h2',{},'Add a sound'),el('p',{},Touch.on()?'Tap a sound to hear it. Add as many as you like.':'Click a sound to hear it. Add as many as you like. With keys: arrows move, Return presses.'),tabs,shelf,
   el('div',{cls:'ends'},el('button',{textContent:'Add your own sound',onclick:pickOwn}),...(Touch.on()&&!classic()?[el('button',{textContent:'Record your voice',onclick:()=>{d.close();$('micSound').click()}}),el('button',{textContent:'Add a synth',onclick:()=>{d.close();$('addSynth').click()}})]:[]),el('span',{cls:'hint',textContent:'WAV or MP3, under 12 MB'}),el('button',{cls:'solid',textContent:'Done',onclick:()=>d.close()})));
  d.onclose=()=>{hush();d.remove()};d.onclick=e=>{if(e.target===d)d.close()};draw();document.body.append(d);d.showModal();
 }

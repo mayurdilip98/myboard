@@ -21,7 +21,7 @@ async function writeBoard(id,name,s,sounds,kind='boards'){await inLine(async()=>
 async function flush(){clearTimeout(saveT);if(!open||!dirty)return;dirty=false;const sounds=customChanged?custom:null;customChanged=false;
  try{await writeBoard(open.id,open.name,clone(st),sounds);if(!dirty)$('saved').textContent='Saved'}catch(e){console.error(e);dirty=true;if(sounds)customChanged=true;toast('This board could not be saved here. Use Save file to keep a copy.')}}
 addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>document.hidden&&flush());
-function show(id,name,s,sounds){stop();open={id,name};st=s;custom=sounds||[];customChanged=false;undo=[];redo=[];picked=null;Keys.reset();for(const k in attic)delete attic[k];page=0;cur='handpan';tab='notes';view='beats';for(const k in CLIP)delete CLIP[k];recording=false;$('rec').setAttribute('aria-pressed',false);
+function show(id,name,s,sounds){stop();Pad.reset();open={id,name};st=s;custom=sounds||[];customChanged=false;undo=[];redo=[];picked=null;Keys.reset();for(const k in attic)delete attic[k];page=0;cur='handpan';tab='notes';view='beats';for(const k in CLIP)delete CLIP[k];recording=false;$('rec').setAttribute('aria-pressed',false);
  document.body.classList.remove('athome');$('boardName').value=name;document.title=name+' · Music Board';buttons();
  const ready=ac?Promise.all(custom.map(decodeCustom)):Promise.resolve();return ready.then(()=>{all();$('saved').textContent='';$('grid').parentNode.scrollTop=0})}
 async function openBoard(id){const e=(await readIndex()).boards.find(b=>b.id===id),s=await store.get('b-'+id),a=await store.get('a-'+id);if(!e||!valid({st:s}))return toast('That board could not be read');await show(id,e.name,s,a)}

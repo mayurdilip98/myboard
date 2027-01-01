@@ -5,7 +5,7 @@ const pc=v=>Math.round(v*100)+'%';
 function slider(l,min,max,step,v,fmt,on,help,reset){const o=el('output',{textContent:fmt(v)}),i=el('input',{type:'range',min,max,step,value:v,onpointerdown:snap,oninput:()=>{o.textContent=fmt(+i.value);on(+i.value)}});if(reset!=null){i.title='Double-click to reset';i.ondblclick=()=>{i.value=reset;i.oninput()}}return el('label',{},el('span',{},l,help?info(help):''),o,i)}
 const device=(title,help,...kids)=>el('div',{cls:'device'},el('h3',{},title,help?info(help):''),el('div',{cls:'dials'},...kids));
 function drawPanel(){
- const t=trackOf(cur)||TR[0];cur=t.id;const P=$('panel');P.style.setProperty('--c',tint(t));rolls=[];drawLane=null;if(classic()){drawClassicPanel(t,P);return Touch.fit()}
+ const t=trackOf(cur)||TR[0];cur=t.id;const P=$('panel');P.style.setProperty('--c',tint(t));rolls=[];drawLane=null;if(Pad.on()){P.replaceChildren();Pad.edit();refreshCells();return Touch.fit()}if(classic()){drawClassicPanel(t,P);return Touch.fit()}
  const tabs=[['notes','Notes'],['fx','Effects'],['time','Over time'],...(t.kind==='synth'?[['synth','Shape the synth']]:[]),['mixer','Mixer']];if(!tabs.some(x=>x[0]===tab))tab='notes';
  const title=el('h2',{},el('i',{cls:'chip'}),t.name,info('about:'+(t.lib?'lib-'+t.lib:t.id)));title.querySelector('.i').dataset.name=t.name;
  const head=el('div',{cls:'ph'},tab==='mixer'?el('h2',{},'Mixer',info('mixer')):title,el('div',{cls:'seg'},...tabs.map(([k,l])=>el('button',{textContent:l,'aria-pressed':k===tab,onclick:()=>{tab=k;drawPanel()}}))),...Touch.room());
