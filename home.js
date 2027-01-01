@@ -31,7 +31,8 @@ const BUILTIN=[{id:'t-blank',name:'Blank board',text:'Start from silence',make:b
 const when=t=>{const d=new Date(t),today=new Date(),days=Math.round((new Date(today.toDateString())-new Date(d.toDateString()))/864e5);return days===0?'Today, '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):days===1?'Yesterday':d.toLocaleDateString([],{day:'numeric',month:'short',year:d.getFullYear()===today.getFullYear()?undefined:'numeric'})};
 // A board's picture is its own song: one block per section, wider when longer, taller when more open.
 const SHADE=['#98a9ff','#7cc4ff','#4fe3c1','#c3e06a','#f7d154','#ffa873','#ff8a65'];
-const picture=secs=>el('div',{cls:'pic','aria-hidden':'true'},...secs.map(([b,o,n])=>el('i',{style:`flex-grow:${+b||1};height:${22+.74*clamp(+o||0,0,100)}%;background:${n?SHADE[clamp(Math.round((+n-1)/2.2),0,6)]:'#59595c'}`})));
+const SHADE1=['#b6aef2','#9fc3cf','#79d0a9','#a9c987','#edb64f','#ee9a57','#ef7d5f'];
+const picture=secs=>el('div',{cls:'pic','aria-hidden':'true'},...secs.map(([b,o,n])=>el('i',{style:`flex-grow:${+b||1};height:${22+.74*clamp(+o||0,0,100)}%;background:${n?(classic()?SHADE1:SHADE)[clamp(Math.round((+n-1)/2.2),0,6)]:classic()?'#33524a':'#59595c'}`})));
 async function drawHome(){const x=await inLine(readIndex),H=$('home'),B=(l,f,t)=>el('button',{textContent:l,title:t||'',onclick:f});
  const redraw=f=>async()=>{try{if(await inLineEdit(f))drawHome()}catch(e){console.error(e);toast('That did not work. Try again.')}};
  const inLineEdit=async f=>f();
@@ -42,7 +43,7 @@ async function drawHome(){const x=await inLine(readIndex),H=$('home'),B=(l,f,t)=
  const start=make=>async e=>{e.currentTarget.disabled=true;try{await make()}catch(x){console.error(x);toast('Could not make that board')}};
  const card=(name,text,pic,go,...more)=>el('article',{cls:'boardcard'},el('button',{cls:'face',onclick:go},pic,el('b',{textContent:name}),el('span',{textContent:text})),more.length?el('div',{cls:'acts'},...more):'');
  const boards=x.boards.slice().sort((a,b)=>b.updated-a.updated);
- H.replaceChildren(el('div',{cls:'hometop'},el('h1',{},'Music Board'),el('span',{cls:'push'}),B('Open a file',()=>native?native.postMessage({type:'open',kind:'project'}):$('openF').click()),B('Help',openGuide)),
+ H.replaceChildren(el('div',{cls:'hometop'},el('h1',{},'Music Board'),el('span',{cls:'push'}),B('Open a file',()=>native?native.postMessage({type:'open',kind:'project'}):$('openF').click()),B('Settings',openSettings),B('Help',openGuide)),
   el('h2',{},'Your boards'),el('div',{cls:'shelf'},el('button',{cls:'newboard',onclick:start(()=>createBoard('New board',blank()))},el('b',{},'+'),'New board'),
    ...boards.map(b=>card(b.name,`${b.bpm} BPM, ${b.key}. ${when(b.updated)}`,picture(b.secs),()=>openBoard(b.id),B('Rename',rename('boards',b)),B('Copy',copy(b,'boards',(b.name+' copy').slice(0,40)),'Make a copy of this board'),B('Template',copy(b,'templates'),'Save as a template'),B('Delete',remove('boards',b))))),
   el('h2',{},'Start from a template'),el('div',{cls:'shelf'},
@@ -64,6 +65,7 @@ $('openF').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
 window.nativeFile=(kind,name,b)=>{const f=new File([b64(b)],name,{type:kind==='sound'?'audio/wav':'application/json'});return(kind==='sound'?$('soundF'):$('openF')).onchange({target:{files:[f],value:''}})};
 // ---------- start ----------
 (async()=>{
+ await loadLook();
  try{const x=await store.get('index');if(!x){
   // First start after the update: bring over the one board from before. The old copy is left where it was.
   let old=null;try{old=native?window.NATIVE_STATE:JSON.parse(localStorage.getItem('musicboard'))}catch(e){}
