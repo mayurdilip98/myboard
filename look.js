@@ -1,0 +1,26 @@
+'use strict';
+// Settings, and the two looks. "classic" is the first version of the board, "studio" has every tool.
+// Both show the same boards and play the same music. The choice is kept with the boards, as "settings".
+const LOOKS={classic:['Classic','The original green board. Simple, with just the main controls.'],studio:['Studio','Every tool: timeline, mixer, effects, synths, voice recording and movement.']};
+const lookNow=()=>classic()?'classic':'studio';
+function useLook(k){document.body.classList.toggle('classic',k!=='studio');view='beats';tab='notes';page=0;shown=-1;
+ if(classic()&&metro)$('metro').click();
+ if(document.body.classList.contains('athome'))return drawHome();drag=null;picked=null;all()}
+async function loadLook(){let s=null;try{s=await store.get('settings')}catch(e){console.error(e)}document.body.classList.toggle('classic',s?.look!=='studio')}
+const MINI=[['drum',[1,0,1,0,1,0,1,0]],['rare',[0,1,0,0,0,1,0,0]],['note',[0,0,1,0,1,0,0,1]],['chord',[1,0,0,0,1,0,0,0]]];
+function openSettings(){if(document.querySelector('dialog'))return;
+ const row=el('div',{cls:'looks',role:'group','aria-label':'Look'}),draw=()=>row.replaceChildren(...Object.entries(LOOKS).map(([k,[name,text]])=>el('button',{cls:'lookcard','aria-pressed':k===lookNow(),onclick:async()=>{if(k===lookNow())return;await useLook(k);draw();row.querySelector('[aria-pressed=true]').focus();try{await store.put('settings',{look:k})}catch(e){console.error(e);toast('This choice could not be saved')}}},
+  el('span',{cls:'mini '+k,'aria-hidden':'true'},...MINI.map(([c,a])=>el('span',{cls:c},el('b'),...a.map(x=>el('i',{cls:x?'on':''}))))),el('b',{textContent:name}),el('span',{textContent:text}))));
+ const d=el('dialog',{cls:'settings'},el('h2',{},'Settings'),el('p',{},'Choose how your board looks. Your music stays the same, and you can switch any time.'),row,el('div',{},el('button',{cls:'solid',textContent:'Done',onclick:()=>d.close()})));
+ d.onclose=()=>d.remove();d.onclick=e=>{if(e.target===d)d.close()};draw();document.body.append(d);d.showModal()}
+$('settings').onclick=openSettings;
+// ---------- the sound panel in the Classic look ----------
+function drawClassicPanel(t,P){const m=mixOf(t.id),set=k=>v=>{m[k]=v;mixed()},h=el('h2',{},t.name,info('about:'+(t.lib?'lib-'+t.lib:t.id)));h.querySelector('.i').dataset.name=t.name;
+ const head=el('div',{cls:'ph'},h,slider('Space',0,1,.01,m.rev,pc,set('rev'),'space',t.rev),slider('Echo',0,1,.01,m.dly,pc,set('dly'),'echo',t.dly),slider('Left / right',-1,1,.05,m.pan,v=>v?Math.round(Math.abs(v)*100)+(v<0?' L':' R'):'Center',set('pan'),'pan',t.pan),
+  slider('Pitch',-12,12,1,m.pitch,v=>(v>0?'+':'')+v,v=>{m.pitch=v;if(t.custom){clearTimeout(refit);refit=setTimeout(()=>prepClip(t.id),150)}keep()},'pitch',0));
+ if(t.len)head.append(slider('Length',1,t.id==='pad'?32:16,1,m.len,v=>v+' steps',v=>{m.len=v;keep()},'length',t.len));
+ head.append(el('button',{textContent:'Surprise me',onclick:()=>{surprise(t);drawPanel()}}),el('button',{textContent:'Clear',onclick:()=>clearNotes(t.id,st.sel)}),el('button',{textContent:'Delete sound',title:'Or click its name and press the Delete key',onclick:()=>removeSound(t.id)}),info('tools'));
+ if(sec().off?.includes(t.id))head.append(el('button',{textContent:'Off in this section. Turn on',onclick:()=>sectionOff(sec(),t.id)}));
+ if(t.rows)head.append(el('span',{cls:'hint'},'Note rows',info('notesC')));
+ P.replaceChildren(head);if(t.rows)drawNotes(t,P);refreshCells()}
+$('startOver').onclick=async()=>{if(await ask('Replace everything on this board with the original song? You can undo this.','Start over')){snap();stop();st=starter();picked=null;syncCustom();all()}};

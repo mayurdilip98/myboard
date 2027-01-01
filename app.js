@@ -273,20 +273,27 @@ async function deletePicked(){const p=picked;if(!p)return toast('Click what you 
  const P=pat(),list=[...p.keys].map(k=>{const i=k.indexOf('|');return[k.slice(0,i),k.slice(i+1)]}).filter(([id,k])=>P.n[id]?.[k]!=null);if(!list.length){picked=null;return toast('Click what you want to delete first, then press Delete')}
  if(!await askDelete(list.length>1?`Delete these ${list.length} beats?`:`Delete this ${trackOf(list[0][0]).name} beat?`))return;snap();for(const[id,k]of list)delete P.n[id][k];picked=null;refreshCells();keep()}
 // ---------- drawing the main screen ----------
+// Two looks share this code. Classic is the first version: fewer controls and four colors, one per family of sounds.
+const classic=()=>document.body.classList.contains('classic');
+const family=t=>t.lib?{'Drums':'drum','Percussion':'rare','Instruments':'note','Effects':'chord'}[inLib[t.lib].group]:t.kind==='chord'?'chord':t.kind==='hit'||t.kind==='slices'?(['kick','clap','hat','shaker'].includes(t.id)?'drum':'rare'):'note';
+const tint=t=>classic()?`var(--${family(t)})`:t.col;
 // A small value box: drag sideways to change, double-click to reset.
 function numbox(label,min,max,step,v,reset,fmt,on){const o=el('output',{textContent:fmt(v)}),i=el('input',{type:'range',min,max,step,value:v,'aria-label':label,title:label}),fill=()=>{i.style.setProperty('--p',(i.value-min)/(max-min)*100+'%');o.textContent=fmt(+i.value)};i.oninput=()=>{fill();on(+i.value)};i.ondblclick=()=>{i.value=reset;i.oninput()};fill();return el('span',{cls:'nb'},i,o)}
 const panText=v=>v?Math.round(Math.abs(v)*100)+(v<0?'L':'R'):'C';
 const toggle=(t,k,l,d)=>el('button',{cls:'t '+k,textContent:l,title:d,'aria-label':d+' '+t.name,'aria-pressed':k==='mute'?!mixOf(t.id)[k]:mixOf(t.id)[k],onclick:()=>{const m=mixOf(t.id);m[k]=!m[k];mixed();syncMix(t.id)}});
+const plainToggle=(t,k,l,d)=>{const b=toggle(t,k,l,d);b.setAttribute('aria-pressed',mixOf(t.id)[k]);return b};
 // Volume, mute and the rest appear in both the track list and the mixer, so redraw the other one.
 function syncMix(id){const r=$('grid').querySelector(`.row[data-id="${id}"] .ctl`),t=trackOf(id);if(r&&!r.matches(':active'))r.replaceWith(controls(t));if(tab==='mixer')drawMixer()}
-function controls(t){const m=mixOf(t.id);return el('div',{cls:'ctl'},toggle(t,'mute',String(TR.indexOf(t)+1),'Turn on or off'),toggle(t,'solo','S','Solo'),
+function controls(t){const m=mixOf(t.id);if(classic())return el('div',{cls:'ctl'},plainToggle(t,'mute','M','Mute'),plainToggle(t,'solo','S','Solo'),el('input',{type:'range',min:0,max:120,value:m.vol,title:'Double-click to reset','aria-label':t.name+' volume',oninput:e=>{mixOf(t.id).vol=+e.target.value;mixed()},ondblclick:e=>{e.target.value=80;e.target.oninput(e)}}));
+ return el('div',{cls:'ctl'},toggle(t,'mute',String(TR.indexOf(t)+1),'Turn on or off'),toggle(t,'solo','S','Solo'),
  numbox(t.name+' volume',0,120,1,m.vol,80,v=>v,v=>{mixOf(t.id).vol=v;mixed()}),numbox(t.name+' left or right',-1,1,.05,m.pan,t.pan,panText,v=>{mixOf(t.id).pan=v;mixed()}),el('i',{cls:'meter'}))}
 function drawGrid(){
  cells={};page=clamp(page,0,pages()-1);document.body.style.setProperty('--n',cols());$('grid').className=view;
- const sections=el('div',{cls:'row cards'},el('div',{cls:'side'},'Song',info('cards')),el('div',{id:'cards'}));
- const head=view==='beats'?el('div',{cls:'row head'},el('div',{cls:'side'},el('span',{},'Sound',info('sound')),el('span',{},'On  S',info('ms')),el('span',{},'Vol  Pan',info('rowvol'))),beatNumbers()):'';
- $('grid').replaceChildren(el('div',{cls:'top'},sections,head),...TR.map(t=>{
-  const row=el('div',{cls:'row track',style:'--c:'+t.col});row.dataset.id=t.id;let body;
+ const sections=el('div',{cls:'row cards'},el('div',{cls:'side'},'Song',info('cards')),el('div',{id:'cards'})),old=classic();
+ $('songbar').replaceChildren(...(old?[el('div',{id:'cards'}),info('cards')]:[]));
+ const head=old?el('div',{cls:'row head'},el('div',{cls:'side'},el('span',{},'Sound',info('sound')),el('span',{cls:'ms'},'M  S',info('msC')),el('span',{},'Volume',info('rowvolC'))),beatNumbers()):view==='beats'?el('div',{cls:'row head'},el('div',{cls:'side'},el('span',{},'Sound',info('sound')),el('span',{},'On  S',info('ms')),el('span',{},'Vol  Pan',info('rowvol'))),beatNumbers()):'';
+ $('grid').replaceChildren(el('div',{cls:'top'},old?'':sections,head),...TR.map(t=>{
+  const row=el('div',{cls:'row track',style:'--c:'+tint(t)});row.dataset.id=t.id;let body;
   if(view==='beats'){const r=stepRow(t);cells[t.id]=r.list;body=r.box}else body=el('div',{cls:'clips'});
   row.append(el('div',{cls:'side'},el('button',{cls:'name',textContent:t.name,title:'Play and select. Press Delete to remove',onclick:()=>{select(t.id);pick({kind:'sound',id:t.id});jam(t,lastRow[t.id]??0)}}),controls(t)),body);return row}),view==='song'?el('div',{id:'playhead'}):'');
  drawSong();markRows();refreshCells();drawGridbar()}
@@ -300,14 +307,14 @@ function miniature(t,s){const P=st.pats[s.pat],q=P.n[t.id],keys=Object.keys(q),L
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox',`0 0 ${s.bars*16} ${H}`);svg.setAttribute('preserveAspectRatio','none');
  for(let i=0;i<reps;i++){const p=document.createElementNS(ns,'path');p.setAttribute('d',one);p.setAttribute('transform',`translate(${i*L})`);svg.append(p)}return svg}
 function drawSong(){const go=i=>{st.sel=i;if(playing&&st.mode==='song'){pos=0;for(let k=0;k<i;k++)pos+=st.song[k].bars*16}all()};let bar=1;
- $('cards')?.replaceChildren(...st.song.map((s,i)=>{const c=el('button',{cls:'card','aria-pressed':i===st.sel,style:`--b:${s.bars};--o:${s.bloom}%`,title:st.pats[s.pat].name+', '+s.bars+' bars. Press Delete to remove',onclick:()=>{go(i);pick({kind:'section',i})},ondblclick:()=>setView('beats')},el('small',{textContent:bar}),el('b',{textContent:st.pats[s.pat].name}));bar+=s.bars;return c}));
+ $('cards')?.replaceChildren(...st.song.map((s,i)=>{const c=el('button',{cls:'card','aria-pressed':i===st.sel,style:`--b:${s.bars};--o:${s.bloom}%`,title:st.pats[s.pat].name+', '+s.bars+' bars. Press Delete to remove',onclick:()=>{go(i);pick({kind:'section',i})},ondblclick:()=>setView('beats')},...(classic()?[el('b',{textContent:st.pats[s.pat].name}),el('small',{textContent:s.bars+(s.bars===1?' bar':' bars')})]:[el('small',{textContent:bar}),el('b',{textContent:st.pats[s.pat].name})]));bar+=s.bars;return c}));
  if(view==='song')for(const r of $('grid').querySelectorAll('.row[data-id]')){const t=trackOf(r.dataset.id);r.querySelector('.clips').replaceChildren(...st.song.map((s,i)=>{
   const has=Object.keys(st.pats[s.pat].n[t.id]||{}).length>0,off=s.off?.includes(t.id),c=el('button',{cls:'clip'+(has?' has':'')+(off?' out':'')+(i===st.sel?' here':''),style:`--b:${s.bars}`,'aria-label':`${t.name} in ${st.pats[s.pat].name}${has?off?', turned off':'':', empty'}`,title:has?'Click to choose, double-click to edit, right-click to turn off in this section':'Double-click to add beats here',
    onclick:()=>{if(st.sel!==i)go(i);select(t.id);pick({kind:'clip',i,id:t.id})},ondblclick:()=>{select(t.id);setView('beats')},oncontextmenu:e=>{e.preventDefault();if(has)sectionOff(s,t.id)}});if(has)c.append(miniature(t,s));return c}))}
  if(playing)layout();markPicked()}
 const sectionOff=(s,id)=>{snap();s.off=s.off?.includes(id)?s.off.filter(x=>x!==id):[...(s.off||[]),id];if(!s.off.length)delete s.off;drawSong();drawInspect();drawPanel();keep()};
 function markCard(i){[...($('cards')?.children||[])].forEach((c,k)=>c.classList.toggle('playing',k===i))}
-function setView(v){view=v;drawTop();drawGrid()}
+function setView(v){view=classic()?'beats':v;drawTop();drawGrid()}
 function chordPicker(s,i,edit){const scale=st.scale||'minor',home=inKey(scale),c=s.ch[i],opt=k=>el('option',{value:k,textContent:chordName(k),selected:k===c});let found=home.includes(c);
  const sel=el('select',{'aria-label':'Chord for bar '+(i+1),onchange:e=>edit(()=>s.ch[i]=e.target.value)},el('optgroup',{label:'Fits the key'},...home.map(opt)));
  for(const q in QUAL){const g=el('optgroup',{label:{maj:'Major',m:'Minor',7:'Seventh',maj7:'Major seventh',m7:'Minor seventh',add9:'Added ninth',m9:'Minor ninth',sus2:'Open (sus2)',sus4:'Open (sus4)',dim:'Tense (dim)',aug:'Tense (aug)'}[q]});for(let p=0;p<12;p++){const pc=(p-st.key+120)%12,k=pc+':'+q;g.append(opt(k));found=found||k===c}sel.append(g)}
@@ -315,7 +322,7 @@ function chordPicker(s,i,edit){const scale=st.scale||'minor',home=inKey(scale),c
 function drawInspect(){const s=sec(),I=$('inspect'),edit=f=>{snap();f();all()};
  const ps=el('select',{onchange:e=>edit(()=>s.pat=+e.target.value)},...st.pats.map((p,i)=>el('option',{value:i,textContent:p.name,selected:i===s.pat})));
  const ch=el('div',{cls:'chords'},el('span',{},'Chords',info('chords')),...s.ch.map((c,i)=>chordPicker(s,i,edit)),
-  el('button',{textContent:s.ch.length>4?'4 chords':'8 chords',title:'How many bars before the chords repeat',onclick:()=>edit(()=>s.ch=s.ch.length>4?s.ch.slice(0,4):[...s.ch,...s.ch].slice(0,8))}));
+  classic()?'':el('button',{textContent:s.ch.length>4?'4 chords':'8 chords',title:'How many bars before the chords repeat',onclick:()=>edit(()=>s.ch=s.ch.length>4?s.ch.slice(0,4):[...s.ch,...s.ch].slice(0,8))}));
  const nums=[1,2,4,8,12,16,24,32];if(!nums.includes(s.bars))nums.push(s.bars);
  const barSel=el('select',{onchange:e=>edit(()=>s.bars=+e.target.value)},...nums.map(b=>el('option',{value:b,textContent:b,selected:b===s.bars})));
  const move=d=>edit(()=>{const j=st.sel+d;[st.song[st.sel],st.song[j]]=[st.song[j],st.song[st.sel]];st.sel=j});
@@ -323,21 +330,24 @@ function drawInspect(){const s=sec(),I=$('inspect'),edit=f=>{snap();f();all()};
  I.replaceChildren(el('label',{},el('span',{},'Pattern',info('pattern')),ps),el('label',{},'Name',el('input',{type:'text',maxLength:24,value:pat().name,onchange:e=>edit(()=>pat().name=e.target.value.trim()||'Untitled')})),el('label',{},el('span',{},'Bars',info('bars')),barSel),ch,
   B('Add section',()=>edit(()=>{st.pats.push({name:'New '+(st.pats.length+1),n:{}});st.song.splice(st.sel+1,0,{pat:st.pats.length-1,bars:4,ch:s.ch.slice(),bloom:s.bloom});st.sel++})),
   B('Duplicate',()=>edit(()=>{st.pats.push({...clone(pat()),name:(pat().name+' 2').slice(0,24)});st.song.splice(st.sel+1,0,{...clone(s),pat:st.pats.length-1});st.sel++})),
-  B('←',()=>move(-1),st.sel===0,'Move section left'),B('→',()=>move(1),st.sel===st.song.length-1,'Move section right'),B('Delete',()=>removeSection(st.sel),st.song.length<2),info('sections'));
+  B(classic()?'Move left':'←',()=>move(-1),st.sel===0,'Move section left'),B(classic()?'Move right':'→',()=>move(1),st.sel===st.song.length-1,'Move section right'),B('Delete',()=>removeSection(st.sel),st.song.length<2),info('sections'),classic()?sharedNote():'');
 }
+const sharedNote=()=>{const n=st.song.filter(x=>x.pat===sec().pat).length;return n>1?el('span',{cls:'hint',textContent:`"${pat().name}" is used in ${n} sections. Edits change all of them.`}):''};
 function drawGridbar(){const P=pat(),L=patLen(P),pb=pageBars(),seg=(...b)=>el('div',{cls:'seg'},...b);
  const setLen=async n=>{if(n<L&&Object.values(P.n).some(q=>Object.keys(q).some(k=>cut(k)[0]>=n*16))&&!await askDelete(`Make this pattern shorter? Beats after bar ${n} will be deleted.`))return drawGridbar();snap();for(const id in P.n){const q=P.n[id];if(n>L)for(const k of Object.keys(q)){const[s,r]=cut(k);for(let x=s+L*16;x<n*16;x+=L*16)q[stepKey(x,r)]=clone(q[k])}else for(const k of Object.keys(q))if(cut(k)[0]>=n*16)delete q[k]}P.len=n;page=0;drawGrid();drawPanel();keep()};
+ // Classic only needs this bar for patterns too long to fit, made in the Studio look.
+ const turn=pages()>1?[seg(...Array.from({length:pages()},(_,i)=>el('button',{textContent:pb>1?`Bars ${i*pb+1}–${Math.min(L,i*pb+pb)}`:'Bar '+(i+1),'aria-pressed':i===page,onclick:()=>{follow=false;turnPage(i);drawGridbar()}}))),
+  el('button',{textContent:'Follow','aria-pressed':follow,cls:'tog',title:'Turn the page while the music plays',onclick:()=>{follow=!follow;drawGridbar()}})]:[];
+ if(classic())return $('gridbar').replaceChildren(...turn);
  $('gridbar').replaceChildren(seg(...[['beats','Beats'],['song','Song']].map(([v,l])=>el('button',{textContent:l,'aria-pressed':view===v,onclick:()=>setView(v)}))),info('view'),
  ...(view==='song'?[el('span',{cls:'hint',textContent:'Double-click a clip to edit its beats. Right-click to turn that sound off in one section.'})]:[
   el('label',{},el('span',{},'Pattern length',info('patlen')),el('select',{onchange:e=>setLen(+e.target.value)},...[1,2,4,8].map(n=>el('option',{value:n,textContent:n===1?'1 bar':n+' bars',selected:n===L})))),
   el('label',{},el('span',{},'Square size',info('gridsize')),el('select',{onchange:e=>{st.grid=e.target.value;page=0;drawGrid();drawPanel();keep()}},...Object.keys(GRIDS).map(g=>el('option',{value:g,textContent:g,selected:GRIDS[g]===gridDiv()})))),
-  pages()>1?seg(...Array.from({length:pages()},(_,i)=>el('button',{textContent:pb>1?`Bars ${i*pb+1}–${Math.min(L,i*pb+pb)}`:'Bar '+(i+1),'aria-pressed':i===page,onclick:()=>{follow=false;turnPage(i);drawGridbar()}}))):'',
-  pages()>1?el('button',{textContent:'Follow','aria-pressed':follow,cls:'tog',title:'Turn the page while the music plays',onclick:()=>{follow=!follow;drawGridbar()}}):'',
-  st.song.filter(x=>x.pat===sec().pat).length>1?el('span',{cls:'hint',textContent:`"${P.name}" is used in ${st.song.filter(x=>x.pat===sec().pat).length} sections. Edits change all of them.`}):'']))}
+  ...turn,sharedNote()]))}
 let follow=true;
 function turnPage(i){if(i===page)return;page=i;$('grid').querySelector('.head .steps')?.replaceWith(beatNumbers());refreshCells();shown=-1}
 function drawTop(){for(const k of['bpm','swing','vol'])$(k).value=st[k];$('bpmO').textContent=st.bpm;$('swingO').textContent=st.swing+'%';$('volO').textContent=st.vol;$('bloom').value=sec().bloom;$('bloomO').textContent=sec().auto?.bloom?'moving':sec().bloom+'%';
- $('key').replaceChildren(...[-5,-4,-3,-2,-1,0,1,2,3,4,5,6].map(k=>el('option',{value:k,textContent:NOTE[(2+k+12)%12],selected:k===st.key})));$('scale').replaceChildren(...Object.entries(SCALES).map(([k,s])=>el('option',{value:k,textContent:s.name,selected:k===(st.scale||'minor')})));
+ $('key').replaceChildren(...[-5,-4,-3,-2,-1,0,1,2,3,4,5,6].map(k=>el('option',{value:k,textContent:NOTE[(2+k+12)%12]+(classic()?' '+SCALES[st.scale||'minor'].name.toLowerCase():''),selected:k===st.key})));$('scale').replaceChildren(...Object.entries(SCALES).map(([k,s])=>el('option',{value:k,textContent:s.name,selected:k===(st.scale||'minor')})));
  $('mLoop').setAttribute('aria-pressed',st.mode==='loop');$('mSong').setAttribute('aria-pressed',st.mode==='song')}
 const COL=['#ffd08a','#ffb3a1','#b8f0a0','#a1e8ff','#e0b3ff'];
 function all(){
@@ -348,8 +358,8 @@ function all(){
 let shown=-1;function paint(s){const i=s<0?-1:colOf(s);if(i===shown)return;for(const L of[...Object.values(cells),...rolls.map(r=>r.list)]){L[shown]?.classList.remove('now');L[i]?.classList.add('now')}shown=i}
 const fx=$('flower').getContext('2d'),wave=new Float32Array(1024),small=new Float32Array(512);let lev=0,opn=.5;
 function flower(){let pk=0;if(eng){eng.an.getFloatTimeDomainData(wave);for(const x of wave)pk=Math.max(pk,Math.abs(x))}lev+=(pk-lev)*(pk>lev?.5:.12);opn+=(sec().bloom/100-opn)*.1;
- fx.setTransform(112/176,0,0,112/176,0,0);fx.clearRect(0,0,176,176);fx.save();fx.translate(88,88);for(const[n,R,c,o]of[[9,80,'#ff8a65',0],[7,60,'#f7d154',.35],[5,38,'#f4f4f2',.7]]){const len=R*(.5+.4*opn+.1*lev),w=len*(.1+.22*opn);fx.fillStyle=c;fx.globalAlpha=.82;for(let k=0;k<n;k++){fx.save();fx.rotate(k/n*6.2832+o);fx.beginPath();fx.moveTo(0,0);fx.bezierCurveTo(w,-len*.35,w,-len*.8,0,-len);fx.bezierCurveTo(-w,-len*.8,-w,-len*.35,0,0);fx.fill();fx.restore()}}
- fx.globalAlpha=1;fx.fillStyle='#2b2b2c';fx.beginPath();fx.arc(0,0,8+lev*5,0,7);fx.fill();fx.restore()}
+ fx.clearRect(0,0,176,176);fx.save();fx.translate(88,88);for(const[n,R,c,o]of(classic()?[[9,80,'#ef7d5f',0],[7,60,'#edb64f',.35],[5,38,'#edf3ea',.7]]:[[9,80,'#ff8a65',0],[7,60,'#f7d154',.35],[5,38,'#f4f4f2',.7]])){const len=R*(.5+.4*opn+.1*lev),w=len*(.1+.22*opn);fx.fillStyle=c;fx.globalAlpha=.82;for(let k=0;k<n;k++){fx.save();fx.rotate(k/n*6.2832+o);fx.beginPath();fx.moveTo(0,0);fx.bezierCurveTo(w,-len*.35,w,-len*.8,0,-len);fx.bezierCurveTo(-w,-len*.8,-w,-len*.35,0,0);fx.fill();fx.restore()}}
+ fx.globalAlpha=1;fx.fillStyle=classic()?'#12211f':'#2b2b2c';fx.beginPath();fx.arc(0,0,8+lev*5,0,7);fx.fill();fx.restore()}
 const levels={};
 function meters(){if(!eng)return;for(const t of TR){const ch=eng.T[t.id];if(!ch?.an)continue;ch.an.getFloatTimeDomainData(small);let p=0;for(const x of small)p=Math.max(p,Math.abs(x));const db=p>.0001?clamp(1+20*Math.log10(p)/48,0,1):0,l=levels[t.id]||0;levels[t.id]=db>l?db:Math.max(0,l-.02)}
  levels.main=lev>.001?clamp(1+20*Math.log10(lev)/48,0,1):0;document.querySelectorAll('.meter').forEach(m=>{const id=m.dataset.id||m.closest('[data-id]')?.dataset.id;m.style.setProperty('--l',(levels[id]||0).toFixed(3))})}
@@ -365,14 +375,14 @@ $('play').onclick=()=>playing?stop():play();
 const mode=m=>{const was=playing;stop();st.mode=m;drawTop();keep();if(was)setTimeout(play,180)};$('mLoop').onclick=()=>mode('loop');$('mSong').onclick=()=>mode('song');
 $('rec').onclick=()=>{recording=!recording;$('rec').setAttribute('aria-pressed',recording);if(recording&&!playing)play(metro)};
 $('metro').onclick=()=>{metro=!metro;$('metro').setAttribute('aria-pressed',metro)};
-const setBloom=v=>{if(sec().auto?.bloom)return toast('Bloom is moving in this section. Change it under Over time.');sec().bloom=Math.round(clamp(v,0,100));$('bloom').value=sec().bloom;$('bloomO').textContent=sec().bloom+'%';$('cards').children[st.sel]?.style.setProperty('--o',sec().bloom+'%');if(eng)eng.flt.frequency.setTargetAtTime(bloomHz(sec().bloom),ac.currentTime,.05);keep()};
+const setBloom=v=>{if(sec().auto?.bloom)return toast('Bloom is moving in this section. Change it under Over time'+(classic()?' in the Studio look.':'.'));sec().bloom=Math.round(clamp(v,0,100));$('bloom').value=sec().bloom;$('bloomO').textContent=sec().bloom+'%';$('cards').children[st.sel]?.style.setProperty('--o',sec().bloom+'%');if(eng)eng.flt.frequency.setTargetAtTime(bloomHz(sec().bloom),ac.currentTime,.05);keep()};
 $('bloom').oninput=e=>{setBloom(+e.target.value);e.target.value=sec().bloom};let fd=null;$('flower').onpointerdown=e=>{fd=[e.clientY,sec().bloom];$('flower').setPointerCapture(e.pointerId)};$('flower').onpointermove=e=>fd&&setBloom(fd[1]+(fd[0]-e.clientY)*.7);$('flower').onpointerup=$('flower').onpointercancel=()=>fd=null;
 let refit;for(const k of['bpm','swing','vol']){$(k).onpointerdown=snap;$(k).oninput=e=>{st[k]=+e.target.value;drawTop();if(eng)applyMix(eng);if(k==='bpm'){clearTimeout(refit);refit=setTimeout(()=>custom.forEach(c=>prepClip(c.id)),200)}keep()}}
 $('key').onchange=e=>{snap();st.key=+e.target.value;all()};
 $('scale').onchange=e=>{snap();const a=inKey(st.scale||'minor'),b=inKey(e.target.value);for(const s of st.song)s.ch=s.ch.map(c=>a.includes(c)?b[a.indexOf(c)]:c);st.scale=e.target.value;all()};
 $('undo').onclick=()=>travel(undo,redo);$('redo').onclick=()=>travel(redo,undo);
 addEventListener('keydown',e=>{if(document.body.classList.contains('athome')||e.target.matches('input[type=text]')||document.querySelector('dialog'))return;const k=e.key.toLowerCase();if((e.metaKey||e.ctrlKey)&&k==='z'){e.preventDefault();$(e.shiftKey?'redo':'undo').click();return}if(e.metaKey||e.ctrlKey||e.altKey||e.target.matches('select'))return;
- if(k===' '){e.preventDefault();if(!e.repeat)$('play').click();return}if(e.repeat)return;if(k==='backspace'||k==='delete'){e.preventDefault();return deletePicked()}if(k==='escape'){picked=null;return markPicked()}if(k==='r')return $('rec').click();if(k==='c')return $('metro').click();
+ if(k===' '){e.preventDefault();if(!e.repeat)$('play').click();return}if(e.repeat)return;if(k==='backspace'||k==='delete'){e.preventDefault();return deletePicked()}if(k==='escape'){picked=null;return markPicked()}if(k==='r')return $('rec').click();if(k==='c'&&!classic())return $('metro').click();
  const d='1234567890'.indexOf(k);if(d>=0)return TR[d]&&jam(TR[d]);const a='asdfghjkl;'.indexOf(k);if(a>=0){let t=trackOf(cur);if(!t.rows)t=trackOf('handpan')||TR.find(x=>x.rows);if(t&&a<t.rows.length){lastRow[t.id]=a;jam(t,a,1,true).then(f=>held[k]?.up?f?.():held[k]={f});held[k]={}}}});
 const held={};addEventListener('keyup',e=>{const k=e.key.toLowerCase(),h=held[k];if(h){if(h.f){h.f();delete held[k]}else h.up=true}if(e.key===' '&&e.target.matches('button'))e.preventDefault()});
 // Small question boxes. ask → true or false, askName → text or null.

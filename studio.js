@@ -5,7 +5,7 @@ const pc=v=>Math.round(v*100)+'%';
 function slider(l,min,max,step,v,fmt,on,help,reset){const o=el('output',{textContent:fmt(v)}),i=el('input',{type:'range',min,max,step,value:v,onpointerdown:snap,oninput:()=>{o.textContent=fmt(+i.value);on(+i.value)}});if(reset!=null){i.title='Double-click to reset';i.ondblclick=()=>{i.value=reset;i.oninput()}}return el('label',{},el('span',{},l,help?info(help):''),o,i)}
 const device=(title,help,...kids)=>el('div',{cls:'device'},el('h3',{},title,help?info(help):''),el('div',{cls:'dials'},...kids));
 function drawPanel(){
- const t=trackOf(cur)||TR[0];cur=t.id;const P=$('panel');P.style.setProperty('--c',t.col);rolls=[];drawLane=null;
+ const t=trackOf(cur)||TR[0];cur=t.id;const P=$('panel');P.style.setProperty('--c',tint(t));rolls=[];drawLane=null;if(classic())return drawClassicPanel(t,P);
  const tabs=[['notes','Notes'],['fx','Effects'],['time','Over time'],...(t.kind==='synth'?[['synth','Shape the synth']]:[]),['mixer','Mixer']];if(!tabs.some(x=>x[0]===tab))tab='notes';
  const title=el('h2',{},el('i',{cls:'chip'}),t.name,info('about:'+(t.lib?'lib-'+t.lib:t.id)));title.querySelector('.i').dataset.name=t.name;
  const head=el('div',{cls:'ph'},tab==='mixer'?el('h2',{},'Mixer',info('mixer')):title,el('div',{cls:'seg'},...tabs.map(([k,l])=>el('button',{textContent:l,'aria-pressed':k===tab,onclick:()=>{tab=k;drawPanel()}}))));
@@ -35,7 +35,7 @@ function drawNotes(t,P){
  bars.onpointerdown=e=>{snap();pull=true;bars.setPointerCapture(e.pointerId);apply(e)};bars.onpointermove=e=>pull&&apply(e);bars.onpointerup=bars.onpointercancel=()=>pull=null;
  drawLane=()=>cells.forEach((c,i)=>{const z=val(i);c.classList.toggle('has',!!z);if(!z)return c.title='';const k=z.ks[0],v=laneKind==='loud'?Math.max(...z.ks.map(k=>loud(z.q[k]))):LENS.findIndex(l=>l>=lenOf(z.q[k]))/(LENS.length-1);c.style.setProperty('--h',Math.max(.04,v)*100+'%');c.title=laneKind==='loud'?pc(v):lenOf(z.q[k])?lenOf(z.q[k])+' squares of 1/16':'Normal length'});
  const box=el('div',{cls:'nr lanerow'},el('div',{cls:'seg'},...[['loud','Loudness'],['len','Length']].map(([k,l])=>el('button',{textContent:l,'aria-pressed':k===laneKind,onclick:()=>{laneKind=k;drawPanel()}})),info('lane')),bars);
- const keepAt=P.dataset.at===t.id+mixOf(t.id).rows?+P.dataset.y:null,sc=el('div',{cls:'rollbox'},R);P.append(sc,box);P.dataset.at=t.id+mixOf(t.id).rows;
+ const keepAt=P.dataset.at===t.id+mixOf(t.id).rows?+P.dataset.y:null,sc=el('div',{cls:'rollbox'},R);P.append(sc,classic()?'':box);P.dataset.at=t.id+mixOf(t.id).rows;
  sc.onscroll=()=>P.dataset.y=sc.scrollTop;sc.scrollTop=keepAt??(sc.scrollHeight-sc.clientHeight)/2;
 }
 function surprise(t){snap();const n=pat().n[t.id]={},R=Math.random,len=patLen(pat()),half=(s,r,v)=>{for(let x=s;x<len*16;x+=32)n[stepKey(x,r)]=v};

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Music Board</title><link rel="stylesheet" href="style.css"></head><body class="athome">
+<title>Music Board</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="classic.css"></head><body class="athome classic">
 <section id="home" aria-label="Your music boards"></section>
 <header>
   <div class="bar file">
@@ -10,7 +10,7 @@
     <button id="midi" aria-pressed="false" data-i="midi" data-at="after">MIDI keyboard</button>
     <button id="undo" title="Undo (Cmd Z)">Undo</button><button id="redo" title="Redo (Shift Cmd Z)">Redo</button>
     <button id="asTemplate">Save as template</button><button id="save">Save file</button><button id="export" class="solid">Export</button><span data-i="file"></span>
-    <button id="help" title="Open the guide (?)">Help</button>
+    <button id="settings" title="Choose how the board looks">Settings</button><button id="help" title="Open the guide (?)">Help</button>
   </div>
   <div class="bar transport">
     <button id="play" class="big" data-i="play" data-at="after">Play</button>
@@ -19,7 +19,7 @@
     <div class="seg" role="group" aria-label="What to play"><button id="mLoop">This section</button><button id="mSong">Whole song</button></div><span data-i="mode"></span>
     <button id="metro" aria-pressed="false" title="Metronome (C)" data-i="metro" data-at="after">Click</button>
     <span class="push"></span>
-    <canvas id="flower" width="112" height="112" aria-hidden="true"></canvas>
+    <canvas id="flower" width="176" height="176" aria-hidden="true"></canvas>
     <div class="knobs">
       <label><span data-i="bloom">Bloom</span> <output id="bloomO"></output><input type="range" id="bloom" min="0" max="100"></label>
       <label><span data-i="bpm">Speed</span> <output id="bpmO"></output><input type="range" id="bpm" min="60" max="180"></label>
@@ -30,12 +30,13 @@
     </div>
   </div>
 </header>
+<section id="songbar" aria-label="Song sections"></section>
 <section id="inspect" class="inspect" aria-label="Selected section"></section>
 <div id="gridbar" class="inspect"></div>
 <main><div id="grid"></div>
-  <div class="under"><button id="micSound" data-i="mic" data-at="after">Record your voice</button><button id="addSound" data-i="add" data-at="after">Add a sound</button><button id="addSynth" data-i="synth" data-at="after">Add a synth</button></div>
+  <div class="under"><button id="micSound" data-i="mic" data-at="after">Record your voice</button><button id="addSound" data-i="add" data-at="after">Add a sound</button><button id="addSynth" data-i="synth" data-at="after">Add a synth</button><button id="startOver">Start over with the original song</button><p class="classictip">Click to add a beat, drag to paint, right-click for a softer hit. Number keys play drums, A to L play notes, Space plays or stops.</p></div>
 </main>
 <section id="panel" aria-label="Selected sound"></section>
 <div id="toast" role="status"></div>
 <input type="file" id="openF" accept=".json" hidden><input type="file" id="soundF" accept="audio/*" hidden>
-<script src="samples.js"></script><script src="help.js"></script><script src="theory.js"></script><script src="app.js"></script><script src="clips.js"></script><script src="library.js"></script><script src="studio.js"></script><script src="home.js"></script></body></html>
+<script src="samples.js"></script><script src="help.js"></script><script src="theory.js"></script><script src="app.js"></script><script src="clips.js"></script><script src="library.js"></script><script src="studio.js"></script><script src="look.js"></script><script src="home.js"></script></body></html>
