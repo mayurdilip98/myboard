@@ -42,7 +42,7 @@ const fileURL=b=>new Promise((r,j)=>{const q=new FileReader();q.onload=()=>r(q.r
 async function addCustom(name,data,clip){
  await boot();const c={id:'my'+Date.now(),name:name.slice(0,24)||'My sound',data};
  try{await decodeCustom(c)}catch(x){toast('Could not read that sound. Try a WAV or MP3.');return null}
- const d=BUF[c.id][0].b.duration;custom.push(c);customChanged=true;st.mix[c.id]={clip:{a:0,b:d,rev:false,norm:false,fit:0,cuts:[],...clip},mono:true};cur=c.id;tab='notes';all();return c;
+ const d=BUF[c.id][0].b.duration;snap();custom.push(c);customChanged=true;st.mix[c.id]={clip:{a:0,b:d,rev:false,norm:false,fit:0,cuts:[],...clip},mono:true};cur=c.id;tab='notes';all();return c;
 }
 let customChanged=false;
 const pickOwn=()=>native?native.postMessage({type:'open',kind:'sound'}):$('soundF').click();

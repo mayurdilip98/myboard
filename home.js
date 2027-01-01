@@ -12,7 +12,7 @@ let line_=Promise.resolve();const inLine=f=>{const p=line_.then(f);line_=p.catch
 const newIndex=()=>({v:2,boards:[],templates:[]}),readIndex=async()=>await store.get('index')||newIndex();
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const okNote=x=>typeof x==='number'&&x>=0&&x<=1||Array.isArray(x)&&x.length===2&&x.every(n=>typeof n==='number'&&n>=0&&n<=64);
-const valid=d=>!!(d?.st?.pats?.length&&d.st.song?.length&&d.st.pats.every(p=>p?.n&&[undefined,1,2,4,8].includes(p.len)&&Object.values(p.n).every(q=>Object.entries(q).every(([k,x])=>/^[\d.]+:n?\d+$/.test(k)&&okNote(x))))&&d.st.song.every(s=>d.st.pats[s.pat]&&Array.isArray(s.ch)&&s.ch.length&&s.ch.every(chordOf)&&s.bars>0&&s.bars<=64)&&d.st.bpm>=40&&d.st.bpm<=300&&(!d.st.scale||SCALES[d.st.scale])&&(!d.st.added||Array.isArray(d.st.added)&&d.st.added.every(a=>/^ad\w+$/.test(a?.id)&&typeof a.name==='string'&&known(a.lib)))&&d.st.mix);
+const valid=d=>!!(d?.st?.pats?.length&&d.st.song?.length&&d.st.pats.every(p=>p?.n&&[undefined,1,2,4,8].includes(p.len)&&Object.values(p.n).every(q=>Object.entries(q).every(([k,x])=>/^[\d.]+:n?\d+$/.test(k)&&okNote(x))))&&d.st.song.every(s=>d.st.pats[s.pat]&&Array.isArray(s.ch)&&s.ch.length&&s.ch.every(chordOf)&&s.bars>0&&s.bars<=64)&&d.st.bpm>=40&&d.st.bpm<=300&&(!d.st.scale||SCALES[d.st.scale])&&(!d.st.gone||Array.isArray(d.st.gone)&&(BASE.some(t=>!d.st.gone.includes(t.id))||d.st.added?.length||d.st.synths?.length||d.custom?.length))&&(!d.st.added||Array.isArray(d.st.added)&&d.st.added.every(a=>/^ad\w+$/.test(a?.id)&&typeof a.name==='string'&&known(a.lib)))&&d.st.mix);
 // ---------- the open board ----------
 let open=null,saveT,dirty=false;
 const about=(id,name,s)=>({id,name,updated:Date.now(),bpm:s.bpm,key:NOTE[(2+s.key+12)%12]+' '+SCALES[s.scale||'minor'].name.toLowerCase(),secs:s.song.map(x=>[x.bars,x.bloom,Object.values(s.pats[x.pat].n).filter(n=>Object.keys(n).length).length])});
@@ -21,7 +21,7 @@ async function writeBoard(id,name,s,sounds,kind='boards'){await inLine(async()=>
 async function flush(){clearTimeout(saveT);if(!open||!dirty)return;dirty=false;const sounds=customChanged?custom:null;customChanged=false;
  try{await writeBoard(open.id,open.name,clone(st),sounds);if(!dirty)$('saved').textContent='Saved'}catch(e){console.error(e);dirty=true;if(sounds)customChanged=true;toast('This board could not be saved here. Use Save file to keep a copy.')}}
 addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>document.hidden&&flush());
-function show(id,name,s,sounds){stop();open={id,name};st=s;custom=sounds||[];customChanged=false;undo=[];redo=[];page=0;cur='handpan';tab='notes';view='beats';for(const k in CLIP)delete CLIP[k];recording=false;$('rec').setAttribute('aria-pressed',false);
+function show(id,name,s,sounds){stop();open={id,name};st=s;custom=sounds||[];customChanged=false;undo=[];redo=[];picked=null;for(const k in attic)delete attic[k];page=0;cur='handpan';tab='notes';view='beats';for(const k in CLIP)delete CLIP[k];recording=false;$('rec').setAttribute('aria-pressed',false);
  document.body.classList.remove('athome');$('boardName').value=name;document.title=name+' · Music Board';buttons();
  const ready=ac?Promise.all(custom.map(decodeCustom)):Promise.resolve();return ready.then(()=>{all();$('saved').textContent='';$('grid').parentNode.scrollTop=0})}
 async function openBoard(id){const e=(await readIndex()).boards.find(b=>b.id===id),s=await store.get('b-'+id),a=await store.get('a-'+id);if(!e||!valid({st:s}))return toast('That board could not be read');await show(id,e.name,s,a)}
@@ -49,6 +49,10 @@ async function drawHome(){const x=await inLine(readIndex),H=$('home'),B=(l,f,t)=
    ...x.templates.map(b=>card(b.name,`Yours. ${b.bpm} BPM, ${b.key}`,picture(b.secs),start(async()=>createBoard(b.name,await store.get('b-'+b.id),await store.get('a-'+b.id))),B('Rename',rename('templates',b)),B('Delete',remove('templates',b)))),
    ...BUILTIN.map(b=>{const s=b.make();return card(b.name,b.text,picture(about('','',s).secs),start(()=>createBoard(b.id==='t-blank'?'New board':b.name,b.make())))})));
 }
+// On the homepage, Delete works on the outlined board: the last one pointed at or reached with Tab.
+let aimed=null;const aim=e=>{const c=e.target.closest?.('.boardcard')||null;if(c===aimed)return;aimed?.classList.remove('aimed');aimed=c;c?.classList.add('aimed')};
+$('home').addEventListener('pointermove',aim);$('home').addEventListener('focusin',aim);
+addEventListener('keydown',e=>{if(!document.body.classList.contains('athome')||e.repeat||e.metaKey||e.ctrlKey||!['Backspace','Delete'].includes(e.key)||document.querySelector('dialog'))return;const c=aimed?.isConnected?aimed:null;if(!c)return toast('Point at a board first, then press Delete');e.preventDefault();const b=[...c.querySelectorAll('.acts button')].find(b=>b.textContent==='Delete');b?b.click():toast('The built-in templates stay, so you always have a place to start')});
 async function goHome(){stop();await flush();open=null;document.body.classList.add('athome');document.title='Music Board';await drawHome()}
 $('goHome').onclick=goHome;
 $('boardName').onchange=e=>{const n=e.target.value.trim()||'Untitled';e.target.value=open.name=n;document.title=n+' · Music Board';keep()};$('boardName').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
