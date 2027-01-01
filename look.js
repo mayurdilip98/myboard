@@ -1,17 +1,18 @@
 'use strict';
 // Settings, and the two looks. "classic" is the first version of the board, "studio" has every tool.
-// Both show the same boards and play the same music. The choice is kept with the boards, as "settings".
+// Both show the same boards and play the same music. The choices here are kept with the boards, as "settings".
 const LOOKS={classic:['Classic','The original green board. Simple, with just the main controls.'],studio:['Studio','Every tool: timeline, mixer, effects, synths, voice recording and movement.']};
 const lookNow=()=>classic()?'classic':'studio';
 function useLook(k){document.body.classList.toggle('classic',k!=='studio');view='beats';tab='notes';page=0;shown=-1;
  if(classic()&&metro)$('metro').click();
  if(document.body.classList.contains('athome'))return drawHome();drag=null;picked=null;all()}
-async function loadLook(){let s=null;try{s=await store.get('settings')}catch(e){console.error(e)}document.body.classList.toggle('classic',s?.look!=='studio')}
+let prefs={};const savePrefs=async p=>{Object.assign(prefs,p);try{await store.put('settings',prefs)}catch(e){console.error(e);toast('This choice could not be saved')}};
+async function loadLook(){try{prefs=await store.get('settings')||{}}catch(e){console.error(e)}document.body.classList.toggle('classic',prefs.look!=='studio');Keys.show(prefs.keys!==false)}
 const MINI=[['drum',[1,0,1,0,1,0,1,0]],['rare',[0,1,0,0,0,1,0,0]],['note',[0,0,1,0,1,0,0,1]],['chord',[1,0,0,0,1,0,0,0]]];
 function openSettings(){if(document.querySelector('dialog'))return;
- const row=el('div',{cls:'looks',role:'group','aria-label':'Look'}),draw=()=>row.replaceChildren(...Object.entries(LOOKS).map(([k,[name,text]])=>el('button',{cls:'lookcard','aria-pressed':k===lookNow(),onclick:async()=>{if(k===lookNow())return;await useLook(k);draw();row.querySelector('[aria-pressed=true]').focus();try{await store.put('settings',{look:k})}catch(e){console.error(e);toast('This choice could not be saved')}}},
+ const row=el('div',{cls:'looks',role:'group','aria-label':'Look'}),draw=()=>row.replaceChildren(...Object.entries(LOOKS).map(([k,[name,text]])=>el('button',{cls:'lookcard','aria-pressed':k===lookNow(),onclick:async()=>{if(k===lookNow())return;await useLook(k);draw();row.querySelector('[aria-pressed=true]').focus();savePrefs({look:k})}},
   el('span',{cls:'mini '+k,'aria-hidden':'true'},...MINI.map(([c,a])=>el('span',{cls:c},el('b'),...a.map(x=>el('i',{cls:x?'on':''}))))),el('b',{textContent:name}),el('span',{textContent:text}))));
- const d=el('dialog',{cls:'settings'},el('h2',{},'Settings'),el('p',{},'Choose how your board looks. Your music stays the same, and you can switch any time.'),row,el('div',{},el('button',{cls:'solid',textContent:'Done',onclick:()=>d.close()})));
+ const d=el('dialog',{cls:'settings'},el('h2',{},'Settings'),el('p',{},'Choose how your board looks. Your music stays the same, and you can switch any time.'),row,el('label',{cls:'keyset'},el('input',{type:'checkbox',checked:Keys.shown(),onchange:e=>{Keys.show(e.target.checked);savePrefs({keys:e.target.checked})}}),'Show the laptop keyboard at the bottom'),el('div',{},el('button',{cls:'solid',textContent:'Done',onclick:()=>d.close()})));
  d.onclose=()=>d.remove();d.onclick=e=>{if(e.target===d)d.close()};draw();document.body.append(d);d.showModal()}
 $('settings').onclick=openSettings;
 // ---------- the sound panel in the Classic look ----------

@@ -69,10 +69,12 @@ function openLibrary(){
  const hearOld=async t=>{await boot();hush();const B=BUF[t.smp||t.id],k=Object.keys(B).reduce((a,b)=>Math.abs(b-69)<Math.abs(a-69)?b:a),n=ac.createBufferSource(),v=ac.createGain();n.buffer=B[k].b;v.gain.value=t.g*B[k].pk;n.connect(v);v.connect(eng.vol);n.start();ringing=n};
  const count=k=>(st.added||[]).filter(a=>a.lib===k).length;
  const add=k=>{if(!snapOnce){snap();snapOnce=true}const n=count(k),a={id:'ad'+newId(),name:inLib[k].name+(n?' '+(n+1):''),lib:k};(st.added=st.added||[]).push(a);cur=a.id;tab='notes';all();hear(k);draw()};
- const draw=()=>{tabs.replaceChildren(...[...Object.keys(LIB),'Originals'].map(g=>el('button',{textContent:g,'aria-pressed':g===group,onclick:()=>{group=g;draw();shelf.scrollTop=0}})));
+ // Redrawing keeps the focus in the same place, for anyone using the keys.
+ const draw=()=>{const at=[tabs,shelf].map(b=>[...b.querySelectorAll('button')].indexOf(document.activeElement));fill();[tabs,shelf].forEach((b,i)=>at[i]>=0&&b.querySelectorAll('button')[at[i]]?.focus())};
+ const fill=()=>{tabs.replaceChildren(...[...Object.keys(LIB),'Originals'].map(g=>el('button',{textContent:g,'aria-pressed':g===group,onclick:()=>{group=g;draw();shelf.scrollTop=0}})));
   if(group==='Originals')return shelf.replaceChildren(...BASE.map(t=>{const off=st.gone?.includes(t.id);return el('div',{cls:'libcard',style:'--c:'+tint(t)},el('button',{cls:'hear',title:'Hear '+t.name,onclick:()=>hearOld(t)},el('b',{textContent:t.name}),el('span',{textContent:ABOUT[t.id]})),off?el('button',{cls:'plus',textContent:'Add','aria-label':'Put back '+t.name,onclick:()=>back(t)}):el('small',{textContent:'On your board'}))}));
   shelf.replaceChildren(...Object.entries(LIB[group]).map(([k,s])=>{const n=count(k);return el('div',{cls:'libcard',style:'--c:'+tint({lib:k,col:LIBCOL[group]})},el('button',{cls:'hear',title:'Hear '+s.name,'aria-label':'Hear '+s.name,onclick:()=>hear(k)},el('b',{textContent:s.name}),el('span',{textContent:s.about})),el('button',{cls:'plus',textContent:n?'Add again':'Add','aria-label':(n?'Add another ':'Add ')+s.name,onclick:()=>add(k)}),n?el('small',{textContent:n>1?`On your board ×${n}`:'On your board'}):'')}))};
- const d=el('dialog',{cls:'wide library'},el('h2',{},'Add a sound'),el('p',{},'Click a sound to hear it. Add as many as you like.'),tabs,shelf,
+ const d=el('dialog',{cls:'wide library'},el('h2',{},'Add a sound'),el('p',{},'Click a sound to hear it. Add as many as you like. With keys: arrows move, Return presses.'),tabs,shelf,
   el('div',{cls:'ends'},el('button',{textContent:'Add your own sound',onclick:pickOwn}),el('span',{cls:'hint',textContent:'WAV or MP3, under 12 MB'}),el('button',{cls:'solid',textContent:'Done',onclick:()=>d.close()})));
  d.onclose=()=>{hush();d.remove()};d.onclick=e=>{if(e.target===d)d.close()};draw();document.body.append(d);d.showModal();
 }

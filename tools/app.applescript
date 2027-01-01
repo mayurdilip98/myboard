@@ -24,6 +24,8 @@ on run
 	if win is not missing value then return
 	set cfg to current application's WKWebViewConfiguration's alloc()'s init()
 	cfg's setMediaTypesRequiringUserActionForPlayback:0
+	-- Lets Tab reach every button, not only text boxes.
+	cfg's |preferences|()'s setTabFocusesLinks:true
 	set ucc to cfg's userContentController()
 	ucc's addScriptMessageHandler:me |name|:"native"
 	set saved to NSString's stringWithContentsOfFile:(my supportPath() & "/autosave.json") encoding:4 |error|:(missing value)
