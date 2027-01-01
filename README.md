@@ -114,6 +114,8 @@ On other keyboard layouts the keys keep their position, not their letter.
 | `clips.js` | Voice recording, trimming, fitting and chopping |
 | `library.js` | The ready-made sounds and the **Add a sound** popup |
 | `look.js`, `classic.css` | Settings, and the Classic look |
+| `pad.js`, `pad.css` | The finger layout for the iPad: gestures, zoom and editing in the timeline |
+| `mix.js` | The Mix screen |
 | `keys.js`, `keys.css` | The laptop keyboard: what each key does, and the picture |
 | `theory.js` | Keys, scales and chords |
 | `help.js` | Every explanation and the guide |
@@ -149,7 +151,11 @@ To remove the app, drag it from Applications to the Trash and delete the Desktop
 Open the web page in Safari. The large layout turns on by itself: everything you tap is at least 45 by 45, the board fits the screen without scrolling, and fingers never zoom it. You can turn it on or off in Settings, **Large controls for touch**.
 
 - Tap a square to add a beat, or drag sideways to paint.
-- The arrow buttons turn to more sounds, notes and bars. Swiping up or down over the squares does the same.
+- Play is at the bottom. Spread two fingers on the squares to zoom in, pinch to zoom out. Only the squares change size.
+- Swipe up or down over the squares, or use the tall strips, to see more sounds.
+- Tap a sound name to edit it inside the timeline.
+- Numbers: tap the top or bottom, hold and drag, or tap the number to type. Choosers: swipe, hold and roll, or tap for the list.
+- **Mix** plays two songs together. Match their speed, then drag the rim of the disk from the old song to the new one.
 - **Add**, **Soft**, **Long** and **Select** set what a tap does. **Delete** removes what you tapped last.
 - **Explain**, then tap anything, tells you what it does.
 - For more room, use Share, then **Add to Home Screen**, and open it from there. Boards made in Safari may not show up there, so use **Download a copy** and **Open a file** to move them.

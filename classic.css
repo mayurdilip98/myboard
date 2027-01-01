@@ -1,6 +1,6 @@
 /* The Classic look: the first version of the board. Everything here only applies when it is chosen in Settings. */
 body:not(.classic) :is(#startOver,.classictip){display:none}
-body.classic{--bg:#12211f;--up:#1b302c;--up2:#264039;--cell:#1b302c;--cell2:#264039;--line:#33524a;--tx:#edf3ea;--dim:#a3b9ae;--on:#edb64f;--go:#79d0a9;--drum:#ef7d5f;--rare:#edb64f;--note:#79d0a9;--chord:#b6aef2;font-size:14px;
+body.classic{--bg:#12211f;--up:#1b302c;--up2:#264039;--cell:#1b302c;--cell2:#264039;--line:#33524a;--tx:#edf3ea;--dim:#a3b9ae;--on:#edb64f;--go:#79d0a9;--drum:#ef7d5f;--rare:#edb64f;--note:#79d0a9;--chord:#b6aef2;--tex:#f2a5c8;font-size:14px;
  :is(#midi,#midi+.i,#metro,#metro+.i,#where,#micSound,#micSound+.i,#addSynth,#addSynth+.i,.transport .push,.knobs label:has(#scale)){display:none}
  button:not(.i),select{border-radius:8px;padding:7px 12px}button.i{width:16px;height:16px;margin-left:5px;font-size:11px;line-height:14px}
  .bar>button.i,.bar>span>button.i{margin-left:-2px}

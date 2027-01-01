@@ -9,7 +9,7 @@ const home=()=>document.body.classList.contains('athome'),inSong=()=>view==='son
 // col counts squares from the start of the pattern, -1 is the sound's name. note is a row at the bottom, or null for the beat rows.
 let on=false,col=null,note=null,from=null,oct=0;
 const rowNow=()=>note==null?TR.findIndex(t=>t.id===cur):note;
-const rowList=()=>note==null?TR.map(t=>({t,row:null})):rolls.map(r=>({t:trackOf(cur),row:r.row}));
+const rowList=()=>note==null?TR.map(t=>({t,row:null})):rolls.map(r=>({t:trackOf(rolls.id||cur),row:r.row}));
 const between=(a,b)=>[Math.min(a,b),Math.max(a,b)];
 const box=()=>{const r=rowNow(),f=from||{r,c:col};return[...between(f.r,r),...between(f.c,col)]};
 const colAt=s=>Math.floor(s/gridDiv()+.01);
@@ -49,7 +49,7 @@ function longer(d){const set=picked?.kind==='notes'?picked:beat();if(!set)return
  once('length');for(const[id,k]of list){const q=pat().n[id];q[k]=pack(loud(q[k]),clamp(Math.round(lenOf(q[k])||mixOf(id).len||1)+d,1,32))}refreshCells();keep()}
 function chooseAll(){if(inSong())return setView('beats');from=null;if(col==null)col=0;on=true;const r=rowNow(),keys=beatsIn(r,r,0,1e9);if(!keys.size)return toast('This row has no beats yet');picked={kind:'notes',keys};markPicked()}
 function swapRows(){if(inSong())return setView('beats');from=null;if(note!=null){note=null;if(col==null)col=0;return place()}
- if(!trackOf(cur).rows)return toast(trackOf(cur).name+' has no note rows. Choose a sound such as Handpan');if(!rolls.length){tab='notes';drawPanel()}const last=lastRow[cur]??0,m=fixedNote(trackOf(cur),last),at=rolls.findIndex(r=>r.row.toks.includes(String(last))||m!=null&&r.row.midi===m);note=Math.max(0,at);if(col==null)col=0;place()}
+ if(!trackOf(cur).rows)return toast(trackOf(cur).name+' has no note rows. Choose a sound such as Handpan');if(Pad.on())Pad.open(cur);if(!rolls.length){tab='notes';drawPanel()}const last=lastRow[cur]??0,m=fixedNote(trackOf(cur),last),at=rolls.findIndex(r=>r.row.toks.includes(String(last))||m!=null&&r.row.midi===m);note=Math.max(0,at);if(col==null)col=0;place()}
 function escape(){const had=picked||from;picked=null;from=null;if(!had)on=false;markPicked()}
 // Arrows carry on from the last square clicked with the mouse.
 addEventListener('pointerdown',e=>{const c=e.target.closest?.('.steps i');if(!c||e.button>1||home())return;const r=rolls.findIndex(r=>r.box===c.parentNode);if(r<0&&!c.closest('.track'))return;note=r<0?null:r;col=page*cols()+ +c.dataset.s;from=null;on=false;mark()},true);
